@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" width="940" height="430" role="img" aria-label="请求依次经过网络边界、Web 应用防护和业务内部校验，各层分别限制来源与频率、处理 Web 攻击并检查权限状态和业务规则">
+  <title>图 8-1 请求经过的三层安全防护</title>
+  <defs><marker id="m81" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>.n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}</style>
+  <rect width="940" height="430" fill="#fff"/>
+  <text class="h" x="30" y="30">请求逐层进入系统，每层处理自己能够识别的风险</text>
+  <rect class="n" x="35" y="85" width="145" height="58" rx="8"/><text class="t" x="107" y="120" text-anchor="middle">外部请求</text>
+  <rect class="p" x="225" y="60" width="200" height="245" rx="8"/><text class="t" x="325" y="91" text-anchor="middle">1 网络边界</text><text class="s" x="325" y="116" text-anchor="middle">请求进入应用之前</text>
+  <rect class="n" x="245" y="140" width="160" height="42" rx="6"/><text class="s" x="325" y="166" text-anchor="middle">限制访问来源</text>
+  <rect class="n" x="245" y="194" width="160" height="42" rx="6"/><text class="s" x="325" y="220" text-anchor="middle">限制访问频率</text>
+  <rect class="n" x="245" y="248" width="160" height="38" rx="6"/><text class="s" x="325" y="272" text-anchor="middle">缩小网络暴露面</text>
+  <rect class="p" x="470" y="60" width="200" height="245" rx="8"/><text class="t" x="570" y="91" text-anchor="middle">2 Web 应用防护</text><text class="s" x="570" y="116" text-anchor="middle">解析并处理请求</text>
+  <rect class="n" x="490" y="140" width="160" height="42" rx="6"/><text class="s" x="570" y="166" text-anchor="middle">输入与输出处理</text>
+  <rect class="n" x="490" y="194" width="160" height="42" rx="6"/><text class="s" x="570" y="220" text-anchor="middle">会话与请求校验</text>
+  <rect class="n" x="490" y="248" width="160" height="38" rx="6"/><text class="s" x="570" y="272" text-anchor="middle">WAF 与漏洞扫描</text>
+  <rect class="p" x="715" y="60" width="200" height="245" rx="8"/><text class="t" x="815" y="91" text-anchor="middle">3 业务内部校验</text><text class="s" x="815" y="116" text-anchor="middle">进入业务代码之后</text>
+  <rect class="n" x="735" y="140" width="160" height="42" rx="6"/><text class="s" x="815" y="166" text-anchor="middle">参数与操作权限</text>
+  <rect class="n" x="735" y="194" width="160" height="42" rx="6"/><text class="s" x="815" y="220" text-anchor="middle">业务状态与规则</text>
+  <rect class="n" x="735" y="248" width="160" height="38" rx="6"/><text class="s" x="815" y="272" text-anchor="middle">阻止越权与非法变更</text>
+  <line class="a" x1="180" y1="114" x2="221" y2="114" marker-end="url(#m81)"/><line class="a" x1="425" y1="182" x2="466" y2="182" marker-end="url(#m81)"/><line class="a" x1="670" y1="182" x2="711" y2="182" marker-end="url(#m81)"/>
+  <rect class="p" x="35" y="340" width="880" height="60" rx="7"/><text class="t" x="475" y="366" text-anchor="middle">上游通过不代表业务合法，下游仍需重新校验</text><text class="s" x="475" y="389" text-anchor="middle">内部服务调用、伪造请求和误操作也可能绕过前面的检查</text>
+</svg>

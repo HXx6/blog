@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 430" width="860" height="430" role="img" aria-label="用 MES 例子区分应用层、服务层、数据层，并对应冗余备份和失效转移">
+  <title>图 5-2 MES 分层示例与两项高可用手段</title>
+  <defs><marker id="m52" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>.n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}</style>
+  <rect width="860" height="430" fill="#fff"/>
+  <text class="h" x="30" y="28">冗余备份：先让服务或数据拥有其他可用副本</text><text class="h" x="485" y="28">失效转移：故障后把访问切过去</text>
+  <text class="s" x="30" y="58">分层与 MES 概念映射</text><text class="s" x="400" y="58">冗余备份</text><text class="s" x="610" y="58">失效转移</text>
+  <rect class="n" x="30" y="78" width="340" height="85" rx="7"/><text class="t" x="50" y="105">应用层：面向用户操作与具体业务流程</text><text class="s" x="50" y="131">订单维护、生产工单、排产、报工、质量检验</text><text class="s" x="50" y="151">页面及其业务编排</text>
+  <rect class="p" x="400" y="78" width="180" height="85" rx="7"/><text class="t" x="490" y="113" text-anchor="middle">应用实例集群</text><text class="s" x="490" y="140" text-anchor="middle">多台对等实例</text>
+  <rect class="p" x="610" y="78" width="220" height="85" rx="7"/><text class="t" x="720" y="105" text-anchor="middle">负载均衡 + 心跳检测</text><text class="s" x="720" y="133" text-anchor="middle">剔除故障实例，转移请求</text>
+  <line class="a" x1="370" y1="120" x2="396" y2="120" marker-end="url(#m52)"/><line class="a" x1="580" y1="120" x2="606" y2="120" marker-end="url(#m52)"/>
+  <rect class="n" x="30" y="183" width="340" height="85" rx="7"/><text class="t" x="50" y="210">服务层：独立部署、跨模块复用的能力</text><text class="s" x="50" y="236">登录认证与权限、用户组织、消息通知</text><text class="s" x="50" y="256">文件服务、编码规则</text>
+  <rect class="p" x="400" y="183" width="180" height="85" rx="7"/><text class="t" x="490" y="213" text-anchor="middle">服务实例集群</text><text class="s" x="490" y="237" text-anchor="middle">服务注册中心</text><text class="s" x="490" y="257" text-anchor="middle">检测并维护列表</text>
+  <rect class="p" x="610" y="183" width="220" height="85" rx="7"/><text class="t" x="720" y="210" text-anchor="middle">客户端负载均衡</text><text class="s" x="720" y="238" text-anchor="middle">更新服务列表</text><text class="s" x="720" y="257" text-anchor="middle">剔除不可用服务</text>
+  <line class="a" x1="370" y1="225" x2="396" y2="225" marker-end="url(#m52)"/><line class="a" x1="580" y1="225" x2="606" y2="225" marker-end="url(#m52)"/>
+  <rect class="n" x="30" y="288" width="340" height="85" rx="7"/><text class="t" x="50" y="315">数据层：存储与访问</text><text class="s" x="50" y="341">关系数据库、缓存、文件存储、搜索服务</text><text class="s" x="50" y="361">数据副本及访问入口</text>
+  <rect class="p" x="400" y="288" width="180" height="85" rx="7"/><text class="t" x="490" y="323" text-anchor="middle">数据复制</text><text class="s" x="490" y="350" text-anchor="middle">保留多个数据副本</text>
+  <rect class="p" x="610" y="288" width="220" height="85" rx="7"/><text class="t" x="720" y="323" text-anchor="middle">副本切换</text><text class="s" x="720" y="350" text-anchor="middle">访问切到可用数据副本</text>
+  <line class="a" x1="370" y1="330" x2="396" y2="330" marker-end="url(#m52)"/><line class="a" x1="580" y1="330" x2="606" y2="330" marker-end="url(#m52)"/>
+  <text class="s" x="30" y="405">边界：订单模块内部自用的 Service 类仍属应用层；独立并被多个应用模块复用，才对应本书的服务层。</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 330" width="780" height="330" role="img" aria-label="网站可用性度量：访问链路、故障时间和年度可用性">
+  <title>图 5-1 网站可用性度量</title>
+  <defs><marker id="a51" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>
+    .n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}
+  </style>
+  <rect width="780" height="330" fill="#fff"/>
+  <text class="h" x="30" y="28">一次页面访问，要经过一串环节</text>
+  <g><rect class="n" x="30" y="50" width="100" height="48" rx="7"/><text class="t" x="80" y="80" text-anchor="middle">DNS</text>
+  <rect class="n" x="175" y="50" width="100" height="48" rx="7"/><text class="t" x="225" y="80" text-anchor="middle">CDN</text>
+  <rect class="n" x="320" y="50" width="100" height="48" rx="7"/><text class="t" x="370" y="80" text-anchor="middle">网站服务器</text>
+  <rect class="n" x="465" y="50" width="100" height="48" rx="7"/><text class="t" x="515" y="80" text-anchor="middle">网络与硬件</text>
+  <rect class="n" x="610" y="50" width="140" height="48" rx="7"/><text class="t" x="680" y="80" text-anchor="middle">第三方服务</text></g>
+  <g class="a"><line x1="130" y1="74" x2="171" y2="74" marker-end="url(#a51)"/><line x1="275" y1="74" x2="316" y2="74" marker-end="url(#a51)"/><line x1="420" y1="74" x2="461" y2="74" marker-end="url(#a51)"/><line x1="565" y1="74" x2="606" y2="74" marker-end="url(#a51)"/></g>
+  <text class="s" x="30" y="124">任一环节失效，都可能让用户无法访问</text>
+  <line x1="30" y1="145" x2="750" y2="145" stroke="#d1d5db"/>
+  <rect class="p" x="30" y="170" width="345" height="125" rx="7"/><text class="h" x="50" y="198">5.1.1 可用性度量</text>
+  <text class="s" x="50" y="228">故障时间 = 修复时间 − 发现（报告）时间</text>
+  <text class="s" x="50" y="258">年度可用性 =（1 − 故障时间 ÷ 年度总时间）× 100%</text>
+</svg>

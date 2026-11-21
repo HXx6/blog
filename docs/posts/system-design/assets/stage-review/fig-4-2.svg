@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" width="780" height="300" role="img" aria-label="Web 前端优化的三段路：浏览器自己、一来一回、路上插一站">
+  <title>图 4-2 Web 前端优化的三段路</title>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <style>
+    .node { fill:#fff; stroke:#374151; stroke-width:1.6; }
+    .node-d { fill:#fff; stroke:#c2410c; stroke-width:1.5; stroke-dasharray:6 5; }
+    .arw { stroke:#374151; stroke-width:1.4; fill:none; }
+    .arw-d { stroke:#c2410c; stroke-width:1.3; fill:none; stroke-dasharray:5 4; }
+    .t { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:14px; fill:#111827; }
+    .s { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:12.5px; fill:#4b5563; }
+    .num { fill:#2563eb; }
+    .nt { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:12px; fill:#fff; }
+    .cl { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:13px; fill:#2563eb; }
+  </style>
+
+  <rect class="node" x="50" y="150" width="150" height="80" rx="8"/>
+  <text class="t" x="125" y="186" text-anchor="middle">浏览器</text>
+  <text class="s" x="125" y="208" text-anchor="middle">页面、脚本、样式</text>
+
+  <rect class="node" x="580" y="150" width="150" height="80" rx="8"/>
+  <text class="t" x="655" y="186" text-anchor="middle">服务器</text>
+  <text class="s" x="655" y="208" text-anchor="middle">页面和数据从这来</text>
+
+  <line class="arw" x1="200" y1="178" x2="580" y2="178" marker-end="url(#a2)"/>
+  <line class="arw" x1="580" y1="202" x2="200" y2="202" marker-end="url(#a2)"/>
+  <text class="s" x="390" y="170" text-anchor="middle">请求</text>
+  <text class="s" x="390" y="230" text-anchor="middle">响应</text>
+
+  <rect class="node-d" x="300" y="60" width="180" height="56" rx="8"/>
+  <text class="t" x="390" y="94" text-anchor="middle">CDN / 反向代理</text>
+  <line class="arw-d" x1="390" y1="116" x2="390" y2="172"/>
+
+  <circle class="num" cx="105" cy="262" r="11"/>
+  <text class="nt" x="105" y="266" text-anchor="middle">1</text>
+  <text class="cl" x="123" y="267">浏览器自己</text>
+
+  <circle class="num" cx="370" cy="262" r="11"/>
+  <text class="nt" x="370" y="266" text-anchor="middle">2</text>
+  <text class="cl" x="388" y="267">一来一回这段</text>
+
+  <circle class="num" cx="503" cy="88" r="11"/>
+  <text class="nt" x="503" y="92" text-anchor="middle">3</text>
+  <text class="cl" x="521" y="93">路上插一站</text>
+</svg>

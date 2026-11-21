@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 510" width="880" height="510" role="img" aria-label="Memcached 客户端路由访问模型、余数 Hash 扩容问题和一致性 Hash 环">
+  <title>图 6-3 分布式缓存的访问与伸缩</title>
+  <defs><marker id="m63" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>.n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}.c{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#c2410c}</style>
+  <rect width="880" height="510" fill="#fff"/>
+  <text class="h" x="30" y="28">6.3.1 访问模型：先由客户端找到持有 KEY 的节点</text>
+  <rect class="n" x="30" y="55" width="120" height="62" rx="7"/><text class="t" x="90" y="83" text-anchor="middle">应用程序</text><text class="s" x="90" y="105" text-anchor="middle">输入 KEY</text>
+  <rect class="n" x="200" y="45" width="330" height="85" rx="7"/><text class="t" x="365" y="72" text-anchor="middle">Memcached 客户端</text><text class="s" x="365" y="96" text-anchor="middle">API + 路由算法 + 服务器列表 + 通信模块</text><text class="s" x="365" y="117" text-anchor="middle">路由算法算出节点地址</text>
+  <rect class="n" x="600" y="55" width="140" height="62" rx="7"/><text class="t" x="670" y="92" text-anchor="middle">缓存节点</text>
+  <line class="a" x1="150" y1="86" x2="196" y2="86" marker-end="url(#m63)"/><line class="a" x1="530" y1="86" x2="596" y2="86" marker-end="url(#m63)"/>
+  <text class="s" x="30" y="157">读写使用相同 KEY、路由算法和服务器列表，因此会访问同一个节点。</text>
+  <text class="h" x="30" y="200">6.3.2 伸缩挑战：余数 Hash 在节点数变化时改写大量映射</text>
+  <rect class="p" x="30" y="225" width="245" height="72" rx="7"/><text class="t" x="152" y="253" text-anchor="middle">KEY Hash % 服务器数</text><text class="s" x="152" y="279" text-anchor="middle">余数作为节点下标</text>
+  <rect class="p" x="320" y="225" width="245" height="72" rx="7"/><text class="t" x="442" y="253" text-anchor="middle">增加或下线节点</text><text class="c" x="442" y="279" text-anchor="middle">大量 KEY 被路由到新位置</text>
+  <rect class="p" x="610" y="225" width="240" height="72" rx="7"/><text class="t" x="730" y="253" text-anchor="middle">原位置缓存难以命中</text><text class="c" x="730" y="279" text-anchor="middle">读压力转向数据库</text>
+  <line class="a" x1="275" y1="261" x2="316" y2="261" marker-end="url(#m63)"/><line class="a" x1="565" y1="261" x2="606" y2="261" marker-end="url(#m63)"/>
+  <text class="h" x="30" y="340">6.3.3 一致性 Hash：让节点变化只影响环上的一小段</text>
+  <circle class="n" cx="145" cy="420" r="62"/><text class="s" x="145" y="425" text-anchor="middle">一致性 Hash 环</text>
+  <circle class="n" cx="145" cy="352" r="20"/><text class="s" x="145" y="357" text-anchor="middle">A</text><circle class="n" cx="207" cy="420" r="20"/><text class="s" x="207" y="425" text-anchor="middle">B</text><circle class="n" cx="145" cy="488" r="20"/><text class="s" x="145" y="493" text-anchor="middle">C</text><circle class="n" cx="83" cy="420" r="20"/><text class="s" x="83" y="425" text-anchor="middle">新 D</text>
+  <text class="t" x="280" y="385">KEY 和节点放到同一个 Hash 环</text><text class="s" x="280" y="415">KEY 顺时针查找最近的节点</text><text class="s" x="280" y="443">新增节点只接管相邻一小段 KEY</text><text class="s" x="280" y="471">大部分原有缓存仍可继续命中</text>
+  <rect class="p" x="610" y="365" width="240" height="115" rx="7"/><text class="t" x="730" y="393" text-anchor="middle">虚拟节点</text><text class="s" x="730" y="420" text-anchor="middle">一台物理机映射多个环节点</text><text class="s" x="730" y="447" text-anchor="middle">让各物理机更均匀地</text><text class="s" x="730" y="469" text-anchor="middle">分担节点变化的影响</text>
+</svg>

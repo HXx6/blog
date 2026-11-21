@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" width="840" height="360" role="img" aria-label="网站伸缩的两条路径：不同功能物理分离和单一功能扩大集群">
+  <title>图 6-1 网站架构的两条伸缩路径</title>
+  <defs><marker id="m61" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>.n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}</style>
+  <rect width="840" height="360" fill="#fff"/>
+  <text class="h" x="30" y="30">路径一：不同功能进行物理分离</text><text class="h" x="430" y="30">路径二：单一功能扩大集群规模</text>
+  <rect class="n" x="45" y="105" width="135" height="70" rx="7"/><text class="t" x="112" y="134" text-anchor="middle">一台服务器</text><text class="s" x="112" y="157" text-anchor="middle">承载多个功能</text>
+  <rect class="p" x="235" y="65" width="175" height="75" rx="7"/><text class="t" x="322" y="94" text-anchor="middle">纵向分离</text><text class="s" x="322" y="119" text-anchor="middle">业务流程的不同部分</text><text class="s" x="322" y="136" text-anchor="middle">分层后分开部署</text>
+  <rect class="p" x="235" y="170" width="175" height="75" rx="7"/><text class="t" x="322" y="199" text-anchor="middle">横向分离</text><text class="s" x="322" y="224" text-anchor="middle">不同业务模块</text><text class="s" x="322" y="241" text-anchor="middle">分割后分开部署</text>
+  <line class="a" x1="180" y1="125" x2="231" y2="103" marker-end="url(#m61)"/><line class="a" x1="180" y1="155" x2="231" y2="205" marker-end="url(#m61)"/>
+  <text class="s" x="45" y="285">新增服务器承担某种特定功能</text>
+  <rect class="n" x="445" y="105" width="125" height="70" rx="7"/><text class="t" x="507" y="134" text-anchor="middle">单一功能 A</text><text class="s" x="507" y="157" text-anchor="middle">一台已不够</text>
+  <rect class="p" x="635" y="60" width="175" height="48" rx="7"/><text class="t" x="722" y="90" text-anchor="middle">服务器：功能 A</text>
+  <rect class="p" x="635" y="130" width="175" height="48" rx="7"/><text class="t" x="722" y="160" text-anchor="middle">服务器：功能 A</text>
+  <rect class="p" x="635" y="200" width="175" height="48" rx="7"/><text class="t" x="722" y="230" text-anchor="middle">服务器：功能 A</text>
+  <line class="a" x1="570" y1="120" x2="631" y2="85" marker-end="url(#m61)"/><line class="a" x1="570" y1="140" x2="631" y2="154" marker-end="url(#m61)"/><line class="a" x1="570" y1="160" x2="631" y2="221" marker-end="url(#m61)"/>
+  <text class="s" x="445" y="285">多台服务器部署相同服务，共同对外</text>
+  <text class="s" x="30" y="335">继续往下要分三类讨论：应用服务器集群、缓存服务器集群、数据存储服务器集群。</text>
+</svg>

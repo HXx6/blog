@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 410" width="820" height="410" role="img" aria-label="高可用网站的软件质量保证：分批发布、自动化测试、预发布、代码控制、自动化发布和灰度发布">
+  <title>图 5-6 从代码到灰度发布的质量保证流程</title>
+  <defs><marker id="a56" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+  <style>.n{fill:#fff;stroke:#374151;stroke-width:1.5}.p{fill:#fff;stroke:#9ca3af;stroke-width:1.3}.a{fill:none;stroke:#374151;stroke-width:1.4}.r{fill:none;stroke:#c2410c;stroke-width:1.4;stroke-dasharray:5 4}.t{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#111827}.s{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#4b5563}.h{font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#2563eb}.c{font:12.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#c2410c}</style>
+  <rect width="820" height="410" fill="#fff"/>
+  <text class="h" x="30" y="28">网站发布：每次只处理集群中的一小部分服务器</text>
+  <rect class="p" x="30" y="48" width="180" height="52" rx="7"/><text class="t" x="120" y="80" text-anchor="middle">摘下一小部分</text>
+  <rect class="p" x="250" y="48" width="180" height="52" rx="7"/><text class="t" x="340" y="80" text-anchor="middle">部署并启动</text>
+  <rect class="p" x="470" y="48" width="180" height="52" rx="7"/><text class="t" x="560" y="80" text-anchor="middle">立即恢复访问</text>
+  <line class="a" x1="210" y1="74" x2="246" y2="74" marker-end="url(#a56)"/><line class="a" x1="430" y1="74" x2="466" y2="74" marker-end="url(#a56)"/>
+  <text class="h" x="30" y="140">代码进入线上前，要连续经过几道检查</text>
+  <rect class="n" x="30" y="165" width="125" height="60" rx="7"/><text class="t" x="92" y="190" text-anchor="middle">分支开发</text><text class="s" x="92" y="212" text-anchor="middle">合并回主干</text>
+  <rect class="n" x="185" y="165" width="125" height="60" rx="7"/><text class="t" x="247" y="202" text-anchor="middle">自动化测试</text>
+  <rect class="n" x="340" y="165" width="140" height="60" rx="7"/><text class="t" x="410" y="190" text-anchor="middle">预发布验证</text><text class="s" x="410" y="212" text-anchor="middle">不接外部流量</text>
+  <rect class="n" x="510" y="165" width="125" height="60" rx="7"/><text class="t" x="572" y="202" text-anchor="middle">自动化发布</text>
+  <rect class="n" x="665" y="165" width="125" height="60" rx="7"/><text class="t" x="727" y="202" text-anchor="middle">灰度发布</text>
+  <line class="a" x1="155" y1="195" x2="181" y2="195" marker-end="url(#a56)"/><line class="a" x1="310" y1="195" x2="336" y2="195" marker-end="url(#a56)"/><line class="a" x1="480" y1="195" x2="506" y2="195" marker-end="url(#a56)"/><line class="a" x1="635" y1="195" x2="661" y2="195" marker-end="url(#a56)"/>
+  <rect class="p" x="170" y="285" width="480" height="85" rx="7"/><text class="t" x="410" y="315" text-anchor="middle">部分服务器先上新版本 → 观察运行状况 → 再发布下一部分</text><text class="s" x="410" y="345" text-anchor="middle">发现问题时，只回滚已经发布的那一部分</text>
+  <line class="a" x1="727" y1="225" x2="727" y2="327" marker-end="url(#a56)"/><line class="a" x1="727" y1="327" x2="654" y2="327"/>
+  <path class="r" d="M170 337C105 337 105 237 169 211" marker-end="url(#a56)"/><text class="c" x="35" y="285">检查不通过</text><text class="c" x="35" y="306">回到代码控制</text>
+</svg>
