@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1360" width="100%" role="img" aria-label="用八个问题决定数据应存入 MySQL、Redis 或 SQLite，并映射到本项目的 Thread、Run、pending、clarify_round、rounds 与 checkpoint" style="height:auto;display:block">
+  <title id="title">八问存储决策框架：先定责任，再选引擎</title>
+  <desc id="desc">八个问题依次检查权威归属、生命周期、查询方式与恢复游标、事务一致性、格式所有者、共享范围、丢失恢复和性能运维。随后映射到本项目：MySQL 保存 QueryThread、QueryRun、KeywordReview、QueryEvent 与 UserMemory；Redis 保存带 TTL 的 pending、clarify_round 和 rounds；SQLite 通过官方 AsyncSqliteSaver 按 Run 保存 LangGraph checkpoint。决策不以简单快慢为依据。</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#e8e0d5" stroke-width="0.8" opacity="0.72"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b3541e"/>
+    </marker>
+    <style>
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1a1a1a}
+      .title{font-family:"KaiTi","STKaiti","PingFang SC","Microsoft YaHei",serif;font-size:34px;font-weight:700;letter-spacing:1px}
+      .subtitle{font-size:18px;fill:#625b53}
+      .section{font-size:24px;font-weight:750}
+      .question{font-size:20px;font-weight:700}
+      .body{font-size:17px}
+      .outcome{font-size:16px;fill:#b3541e;font-weight:600}
+      .store{font-size:23px;font-weight:750}
+      .role{font-size:17px;fill:#b3541e;font-weight:650}
+      .small{font-size:16px;fill:#625b53}
+      .num{font-size:18px;font-weight:800;fill:#fffdf9}
+      .card{fill:#fffdf9;stroke:#1a1a1a;stroke-width:1.7}
+      .soft{fill:#f7efe6;stroke:#b3541e;stroke-width:1.4}
+      .head{fill:#f3e7da;stroke:#1a1a1a;stroke-width:1.7}
+      .divider{stroke:#d8cec0;stroke-width:1.2;stroke-dasharray:4 5}
+    </style>
+  </defs>
+
+  <rect width="1280" height="1360" fill="#fdfbf7"/>
+  <rect width="1280" height="1360" fill="url(#grid)"/>
+
+  <rect x="42" y="28" width="13" height="42" rx="5" fill="#b3541e" transform="rotate(-3 48 49)"/>
+  <text class="title" x="70" y="60">八问存储决策框架：先定责任，再选引擎</text>
+  <text class="subtitle" x="48" y="98">不是“Redis 快、MySQL 慢、SQLite 小”，而是谁拥有事实、谁承担丢失与恢复的后果</text>
+  <path d="M48 116C190 111 330 121 486 115S744 118 846 114" fill="none" stroke="#b3541e" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Q1 -->
+  <rect class="card" x="40" y="140" width="590" height="120" rx="15"/>
+  <circle cx="72" cy="174" r="20" fill="#b3541e"/><text class="num" x="72" y="181" text-anchor="middle">1</text>
+  <text class="question" x="108" y="181">谁能裁决“现在允许做什么”？</text>
+  <text class="body" x="66" y="214">权威状态要能拒绝非法操作，而不是只供页面展示。</text>
+  <text class="outcome" x="66" y="244">→ QueryRun 状态机 / KeywordReview 审核版本</text>
+
+  <!-- Q2：生命周期 -->
+  <rect class="card" x="650" y="140" width="590" height="120" rx="15"/>
+  <circle cx="682" cy="174" r="20" fill="#b3541e"/><text class="num" x="682" y="181" text-anchor="middle">2</text>
+  <text class="question" x="718" y="181">要活过几次请求、重启与清理？</text>
+  <text class="body" x="676" y="214">长期档案、短期 TTL、单次 Run 的保留期并不相同。</text>
+  <text class="outcome" x="676" y="244">→ MySQL 长期 / Redis TTL / SQLite 按 Run 保留</text>
+
+  <!-- Q3：查询方式 -->
+  <rect class="card" x="40" y="275" width="590" height="120" rx="15"/>
+  <circle cx="72" cy="309" r="20" fill="#b3541e"/><text class="num" x="72" y="181" text-anchor="middle" transform="translate(0 135)">3</text>
+  <text class="question" x="108" y="316">按什么键查？恢复游标是什么？</text>
+  <text class="body" x="66" y="349">按用户 / Thread / Run 查，还是按 event_id 补发？</text>
+  <text class="outcome" x="66" y="379">→ 业务键、Redis Hash 键、图 thread_id 不可混用</text>
+
+  <!-- Q4：事务一致性 -->
+  <rect class="card" x="650" y="275" width="590" height="120" rx="15"/>
+  <circle cx="682" cy="309" r="20" fill="#b3541e"/><text class="num" x="682" y="316" text-anchor="middle">4</text>
+  <text class="question" x="718" y="316">哪些写入必须在同一事务里？</text>
+  <text class="body" x="676" y="349">状态迁移、事件序号与审核版本不能各写各的。</text>
+  <text class="outcome" x="676" y="379">→ MySQL commit 是事件对 SSE 可见的边界</text>
+
+  <!-- Q5：格式所有者 -->
+  <rect class="card" x="40" y="410" width="590" height="120" rx="15"/>
+  <circle cx="72" cy="444" r="20" fill="#b3541e"/><text class="num" x="72" y="451" text-anchor="middle">5</text>
+  <text class="question" x="108" y="451">数据结构由谁定义和升级？</text>
+  <text class="body" x="66" y="484">业务 schema 可以演进；框架私有协议不宜自行模仿。</text>
+  <text class="outcome" x="66" y="514">→ 官方 AsyncSqliteSaver 托管序列化 checkpoint</text>
+
+  <!-- Q6：共享范围 -->
+  <rect class="card" x="650" y="410" width="590" height="120" rx="15"/>
+  <circle cx="682" cy="444" r="20" fill="#b3541e"/><text class="num" x="682" y="451" text-anchor="middle">6</text>
+  <text class="question" x="718" y="451">谁能读、谁共享、跨多大范围？</text>
+  <text class="body" x="676" y="484">按用户、Thread、Run 隔离；本地文件不等于多副本共享。</text>
+  <text class="outcome" x="676" y="514">→ 归属校验 / Redis 命名空间 / 单容器 SQLite</text>
+
+  <!-- Q7：丢失恢复 -->
+  <rect class="card" x="40" y="545" width="590" height="120" rx="15"/>
+  <circle cx="72" cy="579" r="20" fill="#b3541e"/><text class="num" x="72" y="586" text-anchor="middle">7</text>
+  <text class="question" x="108" y="586">丢了以后，能否重建或重问？</text>
+  <text class="body" x="66" y="619">可丢的辅助状态与不可丢的执行事实必须分开。</text>
+  <text class="outcome" x="66" y="649">→ pending 可重问；checkpoint 不可当缓存</text>
+
+  <!-- Q8：性能与运维 -->
+  <rect class="card" x="650" y="545" width="590" height="120" rx="15"/>
+  <circle cx="682" cy="579" r="20" fill="#b3541e"/><text class="num" x="682" y="586" text-anchor="middle">8</text>
+  <text class="question" x="718" y="586">吞吐、资源与运维代价是什么？</text>
+  <text class="body" x="676" y="619">逐事件提交、轮询、备份、清理和迁移都要计入成本。</text>
+  <text class="outcome" x="676" y="649">→ 不只比较快慢；失败关闭与部署演进要闭环</text>
+
+  <!-- project mapping -->
+  <text class="section" x="48" y="728">把八问落到本项目：三种存储不是三份聊天记录</text>
+  <path d="M48 744C240 739 410 750 640 743" fill="none" stroke="#b3541e" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+
+  <rect class="card" x="40" y="775" width="380" height="380" rx="16"/>
+  <rect x="40" y="775" width="380" height="10" rx="5" fill="#b3541e"/>
+  <text class="store" x="64" y="824">MySQL｜权威事实</text>
+  <text class="role" x="64" y="855">回答：能不能做、做到哪一步</text>
+  <line class="divider" x1="64" y1="874" x2="396" y2="874"/>
+  <text class="body" x="64" y="905">• QueryThread / QueryRun</text>
+  <text class="small" x="82" y="933">归属、状态机、权限与记忆快照</text>
+  <text class="body" x="64" y="966">• KeywordReview</text>
+  <text class="small" x="82" y="994">关键词版本与决策；支持并发编辑</text>
+  <text class="body" x="64" y="1027">• QueryEvent</text>
+  <text class="small" x="82" y="1055">run_id + event_id 排序补发</text>
+  <text class="body" x="64" y="1088">• UserMemory：长期偏好与查询摘要</text>
+  <text class="outcome" x="64" y="1129">事务、条件更新与归属校验优先</text>
+
+  <rect class="card" x="450" y="775" width="380" height="380" rx="16"/>
+  <rect x="450" y="775" width="380" height="10" rx="5" fill="#b3541e"/>
+  <text class="store" x="474" y="824">Redis｜可丢的短期辅助</text>
+  <text class="role" x="474" y="855">回答：下一请求要带什么上下文</text>
+  <line class="divider" x1="474" y1="874" x2="806" y2="874"/>
+  <text class="body" x="474" y="905">• conversation:{user}:{thread}</text>
+  <text class="small" x="492" y="933">Hash 键同时包含用户与会话</text>
+  <text class="body" x="474" y="966">• pending / clarify_round / rounds</text>
+  <text class="small" x="492" y="994">待答澄清、累计轮次、近期问答</text>
+  <text class="body" x="474" y="1027">• TTL 随读写刷新</text>
+  <text class="small" x="492" y="1055">丢了可重问，但不能恢复图执行</text>
+  <text class="small" x="474" y="1094">它保存续轮输入，不保存图状态。</text>
+  <text class="outcome" x="474" y="1129">可重建性比“快”更能解释它</text>
+
+  <rect class="card" x="860" y="775" width="380" height="380" rx="16"/>
+  <rect x="860" y="775" width="380" height="10" rx="5" fill="#b3541e"/>
+  <text class="store" x="884" y="824">SQLite｜框架托管恢复材料</text>
+  <text class="role" x="884" y="855">回答：某个 Run 的图怎样继续</text>
+  <line class="divider" x1="884" y1="874" x2="1216" y2="874"/>
+  <text class="body" x="884" y="905">• AsyncSqliteSaver 官方协议</text>
+  <text class="small" x="902" y="933">序列化 State、interrupt / resume</text>
+  <text class="body" x="884" y="966">• LangGraph thread_id = Run ID</text>
+  <text class="small" x="902" y="994">每个 Run 一条独立 checkpoint 链</text>
+  <text class="body" x="884" y="1027">• 终态且到期后清理</text>
+  <text class="small" x="902" y="1055">本地单容器；多副本再评估 Postgres</text>
+  <text class="small" x="884" y="1094">完整图状态由框架协议读写。</text>
+  <text class="outcome" x="884" y="1129">不把私有协议自研进 MySQL</text>
+
+  <!-- one-line mental model -->
+  <rect class="soft" x="40" y="1190" width="370" height="92" rx="15"/>
+  <text class="role" x="225" y="1226" text-anchor="middle">MySQL</text>
+  <text class="body" x="225" y="1258" text-anchor="middle">裁决合法操作与生命周期</text>
+  <path d="M414 1236H443" fill="none" stroke="#b3541e" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect class="soft" x="455" y="1190" width="370" height="92" rx="15"/>
+  <text class="role" x="640" y="1226" text-anchor="middle">Redis</text>
+  <text class="body" x="640" y="1258" text-anchor="middle">携带下一轮短期上下文</text>
+  <path d="M829 1236H858" fill="none" stroke="#b3541e" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect class="soft" x="870" y="1190" width="370" height="92" rx="15"/>
+  <text class="role" x="1055" y="1226" text-anchor="middle">SQLite</text>
+  <text class="body" x="1055" y="1258" text-anchor="middle">恢复指定 Run 的图状态</text>
+
+  <rect class="head" x="40" y="1304" width="1200" height="40" rx="12"/>
+  <text class="body" x="640" y="1330" text-anchor="middle">防混线：业务 QueryThread ≠ LangGraph thread_id（本项目等于 Run ID）；Redis 不保存 checkpoint，结果行也不复制进 QueryEvent。</text>
+</svg>

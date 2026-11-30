@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1540" width="100%" role="img" aria-label="R1、R2、R3 在同一个 QueryThread 下新建不同 Run 时，MySQL、Redis 和 SQLite 分别保存的状态" style="height:auto;display:block">
+  <title id="title">R1、R2、R3：同一 Thread 下三种存储的状态变化</title>
+  <desc id="desc">以各班组一次交检合格率排名为例。R1 可能追问时间，关键词审核 interrupt 在原 Run A 留有 checkpoint；业务澄清后 Run A 终结，Redis 保存 pending、clarify_round 和近期 rounds。R2 补充时间，在同一 Thread 新建 Run B，识别 Redis pending 续轮并复用已确认关键词，模型可走 ready 或再次 clarify 两个分支；两条分支分别列出 MySQL、Redis、SQLite 状态。R3 只在 R2 再次澄清后出现，仍是新 Run，标为代码路径示意而非实跑证据。模型 temperature 为 1，最新浏览器双场景均提前 ready。</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#e8e0d5" stroke-width="0.8" opacity="0.72"/>
+    </pattern>
+    <style>
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1a1a1a}
+      .title{font-family:"KaiTi","STKaiti","PingFang SC","Microsoft YaHei",serif;font-size:34px;font-weight:700;letter-spacing:1px}
+      .subtitle{font-size:18px;fill:#625b53}
+      .column{font-size:20px;font-weight:700}
+      .round{font-size:31px;font-weight:800;fill:#b3541e}
+      .cell-title{font-size:18.5px;font-weight:700}
+      .body{font-size:16.5px}
+      .small{font-size:15.5px;fill:#625b53}
+      .note{font-size:16px;fill:#625b53}
+      .branch{font-size:17px;font-weight:700;fill:#b3541e}
+      .accent{fill:#b3541e}
+      .card{fill:#fffdf9;stroke:#1a1a1a;stroke-width:1.7}
+      .head{fill:#f3e7da;stroke:#1a1a1a;stroke-width:1.7}
+      .soft{fill:#f7efe6;stroke:#b3541e;stroke-width:1.35}
+      .plain{fill:#fffdf9;stroke:#8f8579;stroke-width:1.25}
+      .codepath{fill:#fffdf9;stroke:#b3541e;stroke-width:2;stroke-dasharray:8 6}
+      .divider{stroke:#d8cec0;stroke-width:1.2;stroke-dasharray:4 5}
+    </style>
+  </defs>
+
+  <rect width="1280" height="1540" fill="#fdfbf7"/>
+  <rect width="1280" height="1540" fill="url(#grid)"/>
+
+  <rect x="42" y="28" width="13" height="42" rx="5" fill="#b3541e" transform="rotate(-3 48 49)"/>
+  <text class="title" x="70" y="60">R1 / R2 / R3：同一个 Thread，状态放在哪？</text>
+  <text class="subtitle" x="48" y="98">每次回答都新建 Run；MySQL 记权威事实，Redis 接续短期上下文，SQLite 按 Run 恢复图</text>
+  <path d="M48 113C212 108 380 119 544 113S788 116 900 112" fill="none" stroke="#b3541e" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+  <rect class="soft" x="40" y="130" width="1200" height="48" rx="13"/>
+  <text class="body" x="640" y="160" text-anchor="middle">共同前提：关键词 K 已在 R1 的原 Run A 审核确认；关键词 interrupt 与业务 clarify 是两种不同等待。</text>
+
+  <!-- column headers -->
+  <rect class="head" x="40" y="198" width="160" height="60" rx="13"/>
+  <text class="column" x="120" y="236" text-anchor="middle">对话轮次</text>
+  <rect class="head" x="215" y="198" width="330" height="60" rx="13"/>
+  <text class="column" x="380" y="236" text-anchor="middle">MySQL · 权威业务记录</text>
+  <rect class="head" x="560" y="198" width="330" height="60" rx="13"/>
+  <text class="column" x="725" y="236" text-anchor="middle">Redis · 短期会话辅助</text>
+  <rect class="head" x="905" y="198" width="335" height="60" rx="13"/>
+  <text class="column" x="1072" y="236" text-anchor="middle">SQLite · 图执行恢复</text>
+
+  <!-- R1 -->
+  <rect class="card" x="40" y="278" width="160" height="330" rx="15"/>
+  <rect x="40" y="278" width="9" height="330" rx="4" fill="#b3541e"/>
+  <text class="round" x="64" y="324">R1</text>
+  <text class="cell-title" x="64" y="356">首次提问</text>
+  <text class="body" x="64" y="386">Thread T · Run A</text>
+  <line class="divider" x1="62" y1="404" x2="180" y2="404"/>
+  <text class="body" x="64" y="435">各班组一次交检</text>
+  <text class="body" x="64" y="461">合格率排名</text>
+  <rect class="soft" x="58" y="484" width="128" height="72" rx="12"/>
+  <text class="branch" x="122" y="513" text-anchor="middle">模型可能</text>
+  <text class="branch" x="122" y="541" text-anchor="middle">clarify 时间</text>
+  <text class="small" x="64" y="585">也可能直接 ready</text>
+
+  <rect class="card" x="215" y="278" width="330" height="330" rx="15"/>
+  <text class="cell-title" x="235" y="314">QueryThread T 保留；新建 Run A</text>
+  <text class="body" x="235" y="350">Run A：status = clarify（终态）</text>
+  <text class="body" x="235" y="380">QueryEvent A：clarify / done</text>
+  <text class="body" x="235" y="410">KeywordReview A：保存已确认 K</text>
+  <text class="body" x="235" y="440">问题、权限与记忆快照归属于 A</text>
+  <rect class="plain" x="231" y="466" width="298" height="116" rx="11"/>
+  <text class="branch" x="249" y="496">两种等待，两套记录</text>
+  <text class="small" x="249" y="525">关键词审核：A 等待决策后恢复</text>
+  <text class="small" x="249" y="551">业务澄清：A 终结，不等用户回答</text>
+  <text class="small" x="249" y="573">下一轮回答会创建另一个 Run</text>
+
+  <rect class="card" x="560" y="278" width="330" height="330" rx="15"/>
+  <text class="cell-title" x="580" y="314">Hash：按 user + Thread T 隔离</text>
+  <text class="small" x="580" y="342">conversation:{user}:{T}</text>
+  <text class="body" x="580" y="376">pending = Q1（问题 / 选项）</text>
+  <text class="body" x="580" y="405">+ original / current query</text>
+  <text class="body" x="580" y="434">+ history、keywords=K、source=A</text>
+  <text class="cell-title accent" x="580" y="474">clarify_round = 1</text>
+  <text class="body" x="580" y="507">rounds：不追加（本轮无 result）</text>
+  <line class="divider" x1="580" y1="530" x2="870" y2="530"/>
+  <text class="note" x="580" y="558">TTL 随读写刷新；它是辅助状态，</text>
+  <text class="note" x="580" y="583">不是长期聊天档案。</text>
+
+  <rect class="card" x="905" y="278" width="335" height="330" rx="15"/>
+  <text class="cell-title" x="925" y="314">checkpoint 链：thread_id = Run A</text>
+  <text class="body" x="925" y="350">① 原 Run A 在 review_keywords</text>
+  <text class="body" x="945" y="379">interrupt() 时已有 checkpoint</text>
+  <text class="body" x="925" y="414">② Command(resume=decision)</text>
+  <text class="body" x="945" y="443">decision 携带 K；恢复同一条 A 链</text>
+  <text class="body" x="925" y="478">③ 业务 clarify 后图到 END</text>
+  <text class="body" x="945" y="507">最终 State 保存 clarify 等内容</text>
+  <rect class="soft" x="921" y="532" width="303" height="54" rx="11"/>
+  <text class="small accent" x="1072" y="555" text-anchor="middle">LangGraph 的 thread_id 是 Run A，</text>
+  <text class="small accent" x="1072" y="578" text-anchor="middle">不是业务 QueryThread T。</text>
+
+  <!-- R2 -->
+  <rect class="card" x="40" y="628" width="160" height="450" rx="15"/>
+  <rect x="40" y="628" width="9" height="450" rx="4" fill="#b3541e"/>
+  <text class="round" x="64" y="674">R2</text>
+  <text class="cell-title" x="64" y="706">补充时间</text>
+  <text class="body" x="64" y="738">Thread T</text>
+  <text class="body" x="64" y="765">新 Run B</text>
+  <line class="divider" x1="62" y1="786" x2="180" y2="786"/>
+  <text class="body" x="64" y="818">识别 pending</text>
+  <text class="body" x="64" y="845">为续轮回答</text>
+  <text class="body" x="64" y="881">复用已确认 K</text>
+  <text class="body" x="64" y="908">不重新审核</text>
+  <rect class="soft" x="57" y="944" width="130" height="103" rx="12"/>
+  <text class="branch" x="122" y="975" text-anchor="middle">模型再判断</text>
+  <text class="body" x="122" y="1005" text-anchor="middle">ready</text>
+  <text class="body" x="122" y="1032" text-anchor="middle">或再 clarify</text>
+
+  <rect class="card" x="215" y="628" width="330" height="450" rx="15"/>
+  <text class="cell-title" x="235" y="664">同一 Thread T，新建 QueryRun B</text>
+  <text class="body" x="235" y="698">B.question = 当前问题 + 时间答案</text>
+  <text class="body" x="235" y="727">B 带自己的权限 / 记忆快照</text>
+  <text class="body" x="235" y="756">B 不新建 KeywordReview</text>
+  <text class="body" x="235" y="785">QueryEvent B 从 event_id=1 开始</text>
+  <rect class="soft" x="231" y="808" width="298" height="88" rx="11"/>
+  <text class="branch" x="249" y="836">分支 A｜ready：进入 SQL 链路</text>
+  <text class="small" x="249" y="864">成功且有 result 才 completed</text>
+  <text class="small" x="249" y="888">后续失败则 failed</text>
+  <rect class="plain" x="231" y="912" width="298" height="140" rx="11"/>
+  <text class="branch" x="249" y="941">分支 B｜再 clarify</text>
+  <text class="small" x="249" y="970">Run B = clarify（终态）</text>
+  <text class="small" x="249" y="998">QueryEvent B：clarify(Q2) / done</text>
+  <text class="small" x="249" y="1026">A 的 Run 与审核记录不改写</text>
+
+  <rect class="card" x="560" y="628" width="330" height="450" rx="15"/>
+  <text class="cell-title" x="580" y="664">先 load(pending)，识别非空答案</text>
+  <text class="body" x="580" y="698">history +=（Q1，时间答案）</text>
+  <text class="body" x="580" y="727">clear_pending：删除旧 Q1</text>
+  <text class="body" x="580" y="756">新 State：keywords = K</text>
+  <text class="body" x="580" y="785">启动时 clarify_round 仍为 1</text>
+  <rect class="soft" x="576" y="808" width="298" height="88" rx="11"/>
+  <text class="branch" x="594" y="836">ready：pending = 无</text>
+  <text class="small" x="594" y="864">clarify_round = 1</text>
+  <text class="small" x="594" y="888">有 result → rounds 追加本轮记录</text>
+  <rect class="plain" x="576" y="912" width="298" height="140" rx="11"/>
+  <text class="branch" x="594" y="941">再 clarify：pending = Q2</text>
+  <text class="small" x="594" y="970">clarify_round = 2；history 保留</text>
+  <text class="small" x="594" y="998">pending 带 K、current、source=B</text>
+  <text class="small" x="594" y="1026">无 result → rounds 不追加</text>
+
+  <rect class="card" x="905" y="628" width="335" height="450" rx="15"/>
+  <text class="cell-title" x="925" y="664">checkpoint 链：thread_id = Run B</text>
+  <text class="body" x="925" y="698">以 initial_state 从 START 新执行</text>
+  <text class="body" x="925" y="727">入口 = use_reviewed_keywords</text>
+  <text class="body" x="925" y="756">不是 resume Run A</text>
+  <text class="body" x="925" y="785">A、B 两条 checkpoint 链互不改写</text>
+  <rect class="soft" x="921" y="808" width="303" height="88" rx="11"/>
+  <text class="branch" x="939" y="836">ready：B 链继续到 SQL</text>
+  <text class="small" x="939" y="864">生成 / 校验 / 执行 / 总结按需进入</text>
+  <text class="small" x="939" y="888">成功且有 result 才形成结果快照</text>
+  <rect class="plain" x="921" y="912" width="303" height="96" rx="11"/>
+  <text class="branch" x="939" y="941">再 clarify：B 链到 END</text>
+  <text class="small" x="939" y="970">最终 State 保存 Q2 / history</text>
+  <text class="small" x="939" y="996">本轮没有 result 快照</text>
+  <text class="note accent" x="925" y="1037">clarify 新 Run 不靠 Redis</text>
+  <text class="note accent" x="925" y="1062">保存 checkpoint。</text>
+
+  <!-- R3 -->
+  <rect class="codepath" x="40" y="1098" width="160" height="320" rx="15"/>
+  <text class="round" x="64" y="1144">R3</text>
+  <text class="cell-title" x="64" y="1178">R2 再 clarify 时</text>
+  <text class="body" x="64" y="1212">Thread T</text>
+  <text class="body" x="64" y="1239">新 Run C</text>
+  <text class="body" x="64" y="1272">回答第二问 Q2</text>
+  <rect class="soft" x="56" y="1300" width="132" height="88" rx="12"/>
+  <text class="branch" x="122" y="1334" text-anchor="middle">代码路径示意</text>
+  <text class="branch" x="122" y="1365" text-anchor="middle">非实跑证据</text>
+
+  <rect class="codepath" x="215" y="1098" width="330" height="320" rx="15"/>
+  <text class="cell-title" x="235" y="1134">创建 Run C；Thread T 不变</text>
+  <text class="body" x="235" y="1169">C 复用 K，不新建 KeywordReview</text>
+  <text class="body" x="235" y="1199">C 有自己的事件序号与运行快照</text>
+  <line class="divider" x1="235" y1="1220" x2="525" y2="1220"/>
+  <text class="branch" x="235" y="1252">若 ready：进入 SQL 链路</text>
+  <text class="body" x="235" y="1281">成功且有 result 才 completed</text>
+  <text class="branch" x="235" y="1320">若仍 clarify，且 round = 2</text>
+  <text class="body" x="235" y="1349">按重复问题或轮次上限失败关闭</text>
+  <text class="small" x="235" y="1385">所有状态迁移仍由 MySQL 仲裁</text>
+
+  <rect class="codepath" x="560" y="1098" width="330" height="320" rx="15"/>
+  <text class="cell-title" x="580" y="1134">入口：pending=Q2，round=2</text>
+  <text class="body" x="580" y="1169">识别续轮后删除 Q2</text>
+  <text class="body" x="580" y="1199">history 带上两轮真实问答</text>
+  <text class="body" x="580" y="1229">新 State 再次复用 K</text>
+  <line class="divider" x1="580" y1="1250" x2="870" y2="1250"/>
+  <text class="body" x="580" y="1282">ready 且成功有 result：才追加 rounds</text>
+  <text class="body" x="580" y="1312">仍 clarify：按重复问题或轮次上限关闭</text>
+  <text class="body" x="580" y="1342">pending 保持删除，不再写 Q3</text>
+  <text class="small" x="580" y="1385">超限时不制造第三份待答澄清</text>
+
+  <rect class="codepath" x="905" y="1098" width="335" height="320" rx="15"/>
+  <text class="cell-title" x="925" y="1134">新链：thread_id = Run C</text>
+  <text class="body" x="925" y="1169">从 START 新执行，不接 A / B 的链</text>
+  <text class="body" x="925" y="1199">仍由官方 AsyncSqliteSaver 读写</text>
+  <line class="divider" x1="925" y1="1220" x2="1220" y2="1220"/>
+  <text class="body" x="925" y="1252">ready → 进入 SQL；成功才写结果 State</text>
+  <text class="body" x="925" y="1282">超限 → clarify_failure / error</text>
+  <text class="body" x="925" y="1312">C 的恢复材料仍按 Run 隔离</text>
+  <rect class="soft" x="921" y="1334" width="303" height="58" rx="11"/>
+  <text class="small accent" x="1072" y="1359" text-anchor="middle">Redis 只给新 State 传上下文，</text>
+  <text class="small accent" x="1072" y="1382" text-anchor="middle">不保存 C 的图执行 checkpoint。</text>
+
+  <rect class="head" x="40" y="1440" width="1200" height="78" rx="14"/>
+  <text class="body" x="60" y="1470">模型 temperature=1：R1 可能直接 ready，R2 也可 ready 或再 clarify；本图是代码支持的状态路径，不是固定三轮剧本。</text>
+  <text class="body" x="60" y="1500">证据边界：真实 HTTP/SSE 已验证澄清→自由答案→SQL；最新浏览器双场景均提前 ready，浏览器 R3 未完成。</text>
+</svg>

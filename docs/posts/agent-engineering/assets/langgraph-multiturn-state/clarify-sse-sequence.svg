@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1000" width="100%" role="img" aria-label="clarify 事件从 LangGraph writer 经 QueryRunner、RunService 和 MySQL，再由 SSE 到浏览器澄清界面的真实时序" style="height:auto;display:block">
+  <title id="title">clarify 事件不是直推：从 writer 到浏览器 UI 的持久化时序</title>
+  <desc id="desc">clarify 节点的 stream writer 产生事件，QueryRunner 的 graph.astream 直接收到后调用 RunService.append_event，事件在 MySQL 提交。RunService.stream_events 从 after 游标读取事件，每轮间隔 0.25 秒，通过 SSE 发给浏览器。浏览器依次经 consumeSse、handleEvent 和 renderClarify 显示问题、选项与自由答案输入。QueryRunner 不先查询 MySQL 获取 writer 事件，浏览器也不直接接收 writer。</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#e8e0d5" stroke-width="0.8" opacity="0.72"/>
+    </pattern>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b3541e"/>
+    </marker>
+    <style>
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1a1a1a}
+      .title{font-family:"KaiTi","STKaiti","PingFang SC","Microsoft YaHei",serif;font-size:34px;font-weight:700;letter-spacing:1px}
+      .subtitle{font-size:18px;fill:#625b53}
+      .lane-title{font-size:19px;font-weight:700}
+      .lane-sub{font-size:15.5px;fill:#6d645b}
+      .label{font-size:16.5px;font-weight:600}
+      .body{font-size:17px}
+      .small{font-size:16px;fill:#625b53}
+      .accent{fill:#b3541e}
+      .card{fill:#fffdf9;stroke:#1a1a1a;stroke-width:1.8}
+      .soft{fill:#f5ece2;stroke:#b3541e;stroke-width:1.5}
+      .life{stroke:#b8aea1;stroke-width:1.4;stroke-dasharray:6 7}
+      .flow{fill:none;stroke:#1a1a1a;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+      .flow-accent{fill:none;stroke:#b3541e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+      .down{fill:none;stroke:#6d645b;stroke-width:1.8;stroke-linecap:round}
+    </style>
+  </defs>
+
+  <rect width="1280" height="1000" fill="#fdfbf7"/>
+  <rect width="1280" height="1000" fill="url(#grid)"/>
+
+  <rect x="42" y="28" width="13" height="42" rx="5" fill="#b3541e" transform="rotate(-3 48 49)"/>
+  <text class="title" x="70" y="60">clarify 事件不是直推，而是一条可补发的事件流</text>
+  <text class="subtitle" x="48" y="98">writer 负责“产生”，MySQL 负责“留下”，stream_events 负责“按游标送出”</text>
+  <rect class="soft" x="1000" y="35" width="232" height="42" rx="21"/>
+  <text class="label accent" x="1116" y="62" text-anchor="middle">真实代码链路 · clarify</text>
+  <path d="M48 116C190 111 330 121 486 115S744 118 846 114" fill="none" stroke="#b3541e" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- participants -->
+  <g>
+    <rect class="card" x="40" y="150" width="180" height="86" rx="14"/>
+    <text class="lane-title" x="130" y="181" text-anchor="middle">clarify writer</text>
+    <text class="lane-sub" x="130" y="211" text-anchor="middle">runtime.stream_writer</text>
+
+    <rect class="card" x="245" y="150" width="180" height="86" rx="14"/>
+    <text class="lane-title" x="335" y="181" text-anchor="middle">QueryRunner</text>
+    <text class="lane-sub" x="335" y="211" text-anchor="middle">graph.astream 直接收到</text>
+
+    <rect class="card" x="450" y="150" width="180" height="86" rx="14"/>
+    <text class="lane-title" x="540" y="181" text-anchor="middle">RunService</text>
+    <text class="lane-sub" x="540" y="211" text-anchor="middle">append_event</text>
+
+    <rect class="card" x="655" y="150" width="180" height="86" rx="14"/>
+    <text class="lane-title" x="745" y="181" text-anchor="middle">MySQL</text>
+    <text class="lane-sub" x="745" y="211" text-anchor="middle">query_event · commit</text>
+
+    <rect class="card" x="860" y="150" width="180" height="86" rx="14"/>
+    <text class="lane-title" x="950" y="181" text-anchor="middle">RunService</text>
+    <text class="lane-sub" x="950" y="205" text-anchor="middle">stream_events</text>
+    <text class="lane-sub" x="950" y="225" text-anchor="middle">after 游标 · 0.25s</text>
+
+    <rect class="card" x="1065" y="150" width="175" height="86" rx="14"/>
+    <text class="lane-title" x="1152" y="181" text-anchor="middle">浏览器</text>
+    <text class="lane-sub" x="1152" y="211" text-anchor="middle">SSE → 澄清 UI</text>
+  </g>
+
+  <!-- lifelines -->
+  <path class="life" d="M130 236V670M335 236V670M540 236V670M745 236V670M950 236V670M1152 236V670"/>
+
+  <!-- 1: writer to astream -->
+  <rect x="165" y="249" width="136" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="233" y="269" text-anchor="middle">① clarify chunk</text>
+  <path class="flow-accent" d="M130 292H325" marker-end="url(#arrow-accent)"/>
+  <rect x="124" y="281" width="12" height="22" rx="4" fill="#b3541e"/>
+  <rect x="329" y="281" width="12" height="22" rx="4" fill="#b3541e"/>
+
+  <!-- 2: append event -->
+  <rect x="326" y="320" width="220" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="436" y="340" text-anchor="middle">② await append_event(...)</text>
+  <path class="flow" d="M335 365H530" marker-end="url(#arrow-ink)"/>
+  <rect x="329" y="354" width="12" height="22" rx="4" fill="#1a1a1a"/>
+  <rect x="534" y="354" width="12" height="22" rx="4" fill="#1a1a1a"/>
+
+  <!-- 3: durable commit -->
+  <rect x="541" y="393" width="208" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="645" y="413" text-anchor="middle">③ append_event + commit</text>
+  <path class="flow" d="M540 438H735" marker-end="url(#arrow-ink)"/>
+  <rect x="534" y="427" width="12" height="22" rx="4" fill="#1a1a1a"/>
+  <rect x="739" y="427" width="12" height="22" rx="4" fill="#1a1a1a"/>
+  <rect class="soft" x="688" y="451" width="114" height="34" rx="17"/>
+  <text class="small accent" x="745" y="474" text-anchor="middle">提交后可见</text>
+
+  <!-- 4: poll after cursor -->
+  <rect x="748" y="495" width="202" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="849" y="515" text-anchor="middle">④ event_id &gt; after</text>
+  <path class="flow" d="M950 540H755" marker-end="url(#arrow-ink)"/>
+  <rect x="944" y="529" width="12" height="22" rx="4" fill="#1a1a1a"/>
+  <rect x="739" y="529" width="12" height="22" rx="4" fill="#1a1a1a"/>
+
+  <rect x="771" y="557" width="155" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="849" y="577" text-anchor="middle">按序返回事件行</text>
+  <path class="flow" d="M745 602H940" marker-end="url(#arrow-ink)"/>
+
+  <!-- 5: SSE to browser -->
+  <rect x="954" y="611" width="192" height="28" rx="8" fill="#fdfbf7"/>
+  <text class="label" x="1050" y="631" text-anchor="middle">⑤ SSE · id + data</text>
+  <path class="flow-accent" d="M950 656H1142" marker-end="url(#arrow-accent)"/>
+  <rect x="944" y="645" width="12" height="22" rx="4" fill="#b3541e"/>
+  <rect x="1146" y="645" width="12" height="22" rx="4" fill="#b3541e"/>
+
+  <!-- event follower note -->
+  <rect class="card" x="40" y="694" width="950" height="94" rx="15"/>
+  <rect x="40" y="694" width="9" height="94" rx="4" fill="#b3541e"/>
+  <text class="lane-title accent" x="66" y="724">事件跟随器：不是内存里的 writer 广播</text>
+  <text class="body" x="66" y="753">last_id 从 after 开始；每发一条就推进游标，下轮只取更新的事件。</text>
+  <text class="small" x="66" y="777">空轮发送 heartbeat；每轮结束 await asyncio.sleep(0.25)，断线可用 event_id 补发。</text>
+
+  <!-- browser functions -->
+  <rect class="card" x="1050" y="694" width="200" height="54" rx="12"/>
+  <text class="lane-title" x="1150" y="716" text-anchor="middle">consumeSse</text>
+  <text class="lane-sub" x="1150" y="740" text-anchor="middle">解码 · 分块 · 解析</text>
+  <path class="down" d="M1150 748V765" marker-end="url(#arrow-ink)"/>
+  <rect class="card" x="1050" y="770" width="200" height="54" rx="12"/>
+  <text class="lane-title" x="1150" y="792" text-anchor="middle">handleEvent</text>
+  <text class="lane-sub" x="1150" y="816" text-anchor="middle">event_id 去重 · 更新状态</text>
+  <path class="down" d="M1150 824V841" marker-end="url(#arrow-ink)"/>
+  <rect class="soft" x="1050" y="846" width="200" height="62" rx="12"/>
+  <text class="lane-title accent" x="1150" y="873" text-anchor="middle">renderClarify</text>
+  <text class="lane-sub" x="1150" y="896" text-anchor="middle">问题 · 选项 · 自由答案</text>
+
+  <!-- explicit non-paths -->
+  <rect class="card" x="40" y="814" width="460" height="94" rx="15"/>
+  <text class="lane-title accent" x="66" y="846">× 浏览器不直接接收 writer</text>
+  <text class="small" x="66" y="876">它只消费 HTTP SSE；writer 与浏览器之间隔着持久化事件。</text>
+  <rect class="card" x="520" y="814" width="470" height="94" rx="15"/>
+  <text class="lane-title accent" x="546" y="846">× QueryRunner 不先查 MySQL 捞事件</text>
+  <text class="small" x="546" y="876">astream 直接收到 chunk，再写库；读取发生在事件跟随器。</text>
+
+  <text class="small" x="48" y="949">证据边界：真实 HTTP/SSE 已验证自由答案最终进入 SQL；本图只展开 clarify 事件的存储与投递。</text>
+  <text class="small" x="48" y="978">最新浏览器双场景均提前 ready；模型 temperature=1，分支会波动，未把 R3 画成实跑证据。</text>
+</svg>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动画：LangGraph 多轮澄清的 Thread、Run 与状态接续</title>
+<style>
+  :root {
+    --ink: #1a1a1a; --muted: #6b6b6b; --accent: #b3541e;
+    --line: #ddd5c9; --bg: #fdfbf7; --paper: #fffdf9;
+    --blue: #1e6091; --green: #2e7d32; --purple: #6a4c93; --pink: #ad1457;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Georgia", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+    background: var(--bg); color: var(--ink);
+    max-width: 1220px; margin: 0 auto; padding: .8rem 1rem 1.6rem;
+    line-height: 1.7; font-size: 16px;
+  }
+  h1 { font-size: 1.3rem; border-bottom: 2px solid var(--ink); padding-bottom: .4rem; margin: .2rem 0 .6rem; }
+  code { font-family: "JetBrains Mono", Consolas, monospace; font-size: .88em;
+    background: #f3efe6; border-radius: 4px; padding: .1em .35em; }
+  .meta { color: var(--muted); font-size: .85em; }
+  .boundary { border-left: 4px solid var(--accent); background: #fff5e9; padding: .55rem .8rem; margin: .7rem 0; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2.5px; border-radius: 4px;
+    padding: 0 .4em; font-family: inherit; font-size: .88em; background: #f3efe6; }
+
+  .anim-wrap { margin-top: 1.1rem; }
+  .fp-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .fp-bar button {
+    font-family: inherit; font-size: .92em; padding: .35rem .8rem;
+    border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper);
+    cursor: pointer; line-height: 1.4;
+  }
+  .fp-bar button:hover:not(:disabled) { background: #f3efe6; }
+  .fp-bar button:focus-visible, .fp-dot:focus-visible { outline: 3px solid rgba(30,96,145,.42); outline-offset: 2px; }
+  .fp-bar button:disabled { opacity: .42; cursor: not-allowed; }
+  .fp-bar .fp-play.playing { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .fp-title { margin-left: auto; font-size: .95em; color: var(--muted); font-style: italic; }
+  .fp-dots { display: flex; gap: .45rem; margin-bottom: .8rem; }
+  .fp-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; padding: 0; cursor: pointer; }
+  .fp-dot.on { background: var(--accent); border-color: var(--accent); }
+
+  .fp-stage-outer { overflow-x: auto; border: 2px solid var(--ink); border-radius: 8px; background:
+    repeating-linear-gradient(0deg, transparent 0 34px, #f0ebe0 34px 35px),
+    repeating-linear-gradient(90deg, transparent 0 34px, #f0ebe0 34px 35px), #faf7f0;
+    overscroll-behavior-x: contain; }
+  .fp-stage { position: relative; width: 1170px; height: 680px; }
+  .fp-edges { position: absolute; inset: 0; pointer-events: none; }
+  .fp-edge { stroke: #cfc5b4; stroke-width: 2; stroke-dasharray: 7 7; }
+
+  .fp-node {
+    position: absolute; border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--paper); padding: .45rem .6rem; font-size: .8em; line-height: 1.45;
+    box-shadow: 2px 3px 0 rgba(26,26,26,.14); transition: box-shadow .25s, transform .25s;
+  }
+  .fp-node > b { font-size: 1.04em; display: block; border-bottom: 1px solid var(--line); padding-bottom: .22rem; margin-bottom: .3rem; }
+  .fp-node.fp-hot { box-shadow: 0 0 0 4px rgba(179,84,30,.45), 3px 4px 0 rgba(26,26,26,.18); transform: translateY(-2px); }
+  .fp-node.fp-hit { background: #f7e8d8; }
+  .node-body { height: 151px; overflow: auto; scrollbar-width: thin; }
+  .store-body { height: 218px; overflow: auto; scrollbar-width: thin; }
+  .sub { color: var(--muted); font-size: .9em; }
+  .mini { font-family: "JetBrains Mono", Consolas, monospace; font-size: .9em; overflow-wrap: anywhere; }
+  .query { background: #f3efe6; border-left: 3px solid var(--blue); padding: .25rem .4rem; margin: .25rem 0; overflow-wrap: anywhere; }
+  .action { color: var(--accent); font-weight: bold; margin-top: .3rem; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: .1rem .45rem; margin: .15rem 0; }
+  .kv > span:first-child { color: var(--muted); white-space: nowrap; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 .42em; margin: .08rem .15rem .08rem 0; background: #f8f3e9; }
+  .pill.r1 { border-color: var(--blue); color: var(--blue); }
+  .pill.r2 { border-color: var(--pink); color: var(--pink); }
+  .pill.r3 { border-color: var(--purple); color: var(--purple); }
+  .ok { color: var(--green); font-weight: bold; }
+  .warn { color: var(--accent); font-weight: bold; }
+  .bad { color: #a22828; font-weight: bold; }
+  .branch { border: 1px dashed var(--line); border-radius: 5px; padding: .25rem .4rem; margin-top: .3rem; background: #fffaf2; }
+
+  .fp-packets { position: absolute; inset: 0; pointer-events: none; }
+  .fp-packet {
+    position: absolute; left: 0; top: 0; white-space: nowrap;
+    color: #fff; font-size: 12px; font-family: "JetBrains Mono", Consolas, monospace;
+    padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.28); z-index: 30;
+  }
+  .k-req  { background: var(--blue); }
+  .k-resp { background: var(--accent); }
+  .k-file { background: var(--green); }
+  .k-dns  { background: var(--purple); }
+  .k-data { background: var(--pink); }
+
+  .fp-panels { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: .9rem; margin-top: .9rem; align-items: stretch; }
+  .fp-note { background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px;
+    padding: .8rem 1rem; font-size: .98em; }
+  .fp-note .tag, .fp-evidence .tag { display: block; font-size: .78em; letter-spacing: .12em;
+    color: var(--muted); margin-bottom: .3rem; }
+  .fp-evidence { background: #14110c; color: #d8c9a3; border-radius: 8px;
+    padding: .8rem 1rem; font-family: "JetBrains Mono", Consolas, monospace; font-size: .78em;
+    white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-height: 340px; overflow-y: auto; }
+  .fp-evidence .tag { color: #a89466; }
+  .fp-evidence b { color: #f0c987; font-weight: normal; }
+  .footnote { margin-top: .8rem; }
+
+  @media (max-width: 720px) {
+    body { padding: .65rem .7rem 1.2rem; }
+    h1 { font-size: 1.13rem; }
+    .fp-title { flex-basis: 100%; margin-left: 0; }
+    .fp-panels { grid-template-columns: 1fr; }
+    .fp-evidence { max-height: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fp-node { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>动画：LangGraph 多轮澄清，状态到底存在哪</h1>
+<p class="meta">7 帧代码路径演示 ｜ 操作：<kbd>←</kbd><kbd>→</kbd> 逐帧，<kbd>空格</kbd> 自动播放；舞台较宽时可横向滚动。</p>
+<p class="boundary meta"><b>证据边界：</b>已有真实 HTTP/SSE 自由答案到 SQL 与 clarify UI 证据；最新浏览器双场景均提前 ready，未完成浏览器 R3。本动画第 6 帧选择“R2 再 clarify”的代码分支，第 7 帧只并列展示 R3 的合法后续，<b>不声称 R3 已实跑</b>。模型 <code>temperature=1</code>，相同输入也可能在 ready 与 clarify 间波动。</p>
+
+<div class="anim-wrap">
+  <div class="fp-bar" role="group" aria-label="动画播放控制">
+    <button type="button" data-fp="reset" aria-label="重置到第一帧">重置</button>
+    <button type="button" data-fp="prev" aria-label="上一帧">上一帧</button>
+    <button type="button" data-fp="play" class="fp-play" aria-label="自动播放" aria-pressed="false">自动播放</button>
+    <button type="button" data-fp="next" aria-label="下一帧">下一帧</button>
+    <span class="fp-title" id="fpTitle"></span>
+  </div>
+  <div class="fp-dots" id="fpDots" role="group" aria-label="选择动画帧"></div>
+
+  <div class="fp-stage-outer" role="region" aria-label="多轮状态动画舞台，可横向滚动" tabindex="0">
+    <div class="fp-stage" id="stage">
+      <div class="fp-node" data-node="frontend" style="left:20px; top:25px; width:250px; height:210px;">
+        <b>前端动作 / SSE UI</b>
+        <div class="node-body" id="frontState"></div>
+      </div>
+      <div class="fp-node" data-node="service" style="left:315px; top:25px; width:240px; height:210px;">
+        <b>QueryService / QueryRunner</b>
+        <div class="node-body" id="serviceState"></div>
+      </div>
+      <div class="fp-node" data-node="graph" style="left:600px; top:25px; width:270px; height:210px;">
+        <b>LangGraph · 当前 Run</b>
+        <div class="node-body" id="graphState"></div>
+      </div>
+      <div class="fp-node" data-node="model" style="left:915px; top:25px; width:235px; height:210px;">
+        <b>业务澄清模型</b>
+        <div class="node-body" id="modelState"></div>
+      </div>
+
+      <div class="fp-node" data-node="mysql" style="left:20px; top:365px; width:350px; height:280px;">
+        <b>MySQL · Thread / Run</b>
+        <div class="store-body" id="mysqlState"></div>
+      </div>
+      <div class="fp-node" data-node="redis" style="left:410px; top:365px; width:380px; height:280px;">
+        <b>Redis · pending / rounds / clarify_round</b>
+        <div class="store-body" id="redisState"></div>
+      </div>
+      <div class="fp-node" data-node="sqlite" style="left:830px; top:365px; width:320px; height:280px;">
+        <b>SQLite · 当前 Run checkpoint</b>
+        <div class="store-body" id="sqliteState"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fp-panels">
+    <div class="fp-note"><span class="tag">逐帧解说</span><span id="fpNote" aria-live="polite"></span></div>
+    <div class="fp-evidence"><span class="tag">真实代码证据 · file:line</span><span id="fpEvidence"></span></div>
+  </div>
+</div>
+
+<p class="meta footnote">FlowPlayer 原生 JS 引擎，自包含单 HTML，无外部依赖、无网络请求。T-01、R1、R2、R3 都是演示别名，不是真实 UUID；不展示凭证或查询结果行。</p>
+
+<script>
+/* flow-player · 通用帧动画引擎（节点报文飞行），沿用参考动画的原生 JS API。 */
+window.FlowPlayer = (function () {
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  function center(el, stage) {
+    const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 };
+  }
+
+  function init(opts) {
+    const stage = opts.stage, frames = opts.frames;
+    const nodes = {};
+    stage.querySelectorAll("[data-node]").forEach((n) => (nodes[n.dataset.node] = n));
+
+    let svg = stage.querySelector("svg.fp-edges");
+    if (!svg) {
+      svg = document.createElementNS(SVGNS, "svg");
+      svg.classList.add("fp-edges");
+      stage.prepend(svg);
+    }
+    const size = () => {
+      svg.setAttribute("width", stage.offsetWidth);
+      svg.setAttribute("height", stage.offsetHeight);
+    };
+    size();
+    (opts.edges || []).forEach(([a, b]) => {
+      const A = center(nodes[a], stage), B = center(nodes[b], stage);
+      const l = document.createElementNS(SVGNS, "line");
+      l.setAttribute("x1", A.x); l.setAttribute("y1", A.y);
+      l.setAttribute("x2", B.x); l.setAttribute("y2", B.y);
+      l.classList.add("fp-edge");
+      svg.appendChild(l);
+    });
+
+    const layer = document.createElement("div");
+    layer.className = "fp-packets";
+    stage.appendChild(layer);
+
+    let idx = -1, auto = false, autoTimer = null, busy = false;
+    const dots = opts.dots;
+    const controls = {};
+    document.querySelectorAll("[data-fp]").forEach((b) => { controls[b.dataset.fp] = b; });
+
+    if (dots) {
+      frames.forEach((_, k) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "fp-dot";
+        d.title = frames[k].shortTitle || ("第" + (k + 1) + "帧");
+        d.setAttribute("aria-label", "跳到第" + (k + 1) + "帧：" + d.title);
+        d.onclick = () => go(k);
+        dots.appendChild(d);
+      });
+    }
+
+    function clearPackets() { layer.innerHTML = ""; }
+    function setHighlight(ids) {
+      Object.entries(nodes).forEach(([k, el]) =>
+        el.classList.toggle("fp-hot", (ids || []).includes(k)));
+    }
+
+    function fly(p) {
+      return new Promise((res) => {
+        const A = center(nodes[p.from], stage), B = center(nodes[p.to], stage);
+        const el = document.createElement("div");
+        el.className = "fp-packet k-" + (p.kind || "req");
+        el.textContent = p.label;
+        layer.appendChild(el);
+        nodes[p.to].classList.add("fp-hit");
+        setTimeout(() => nodes[p.to].classList.remove("fp-hit"), 420);
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced || typeof el.animate !== "function") { el.remove(); res(); return; }
+        const w = el.offsetWidth, h = el.offsetHeight;
+        const anim = el.animate(
+          [
+            { transform: `translate(${A.x - w / 2}px, ${A.y - h / 2 - 14}px)`, opacity: 0 },
+            { transform: `translate(${A.x - w / 2}px, ${A.y - h / 2 - 14}px)`, opacity: 1, offset: 0.12 },
+            { transform: `translate(${B.x - w / 2}px, ${B.y - h / 2 - 14}px)`, opacity: 1, offset: 0.9 },
+            { transform: `translate(${B.x - w / 2}px, ${B.y - h / 2 - 14}px)`, opacity: 0 }
+          ],
+          { duration: opts.speed || 850, easing: "cubic-bezier(.45,.05,.55,.95)" }
+        );
+        anim.onfinish = () => { el.remove(); res(); };
+      });
+    }
+
+    async function runFrame(f) {
+      if (f.mutate) f.mutate(stage);
+      setHighlight(f.highlight);
+      for (const p of f.packets || []) await fly(p);
+    }
+
+    function paintMeta(f) {
+      if (opts.title) opts.title.innerHTML = f.title || "";
+      if (opts.note) opts.note.innerHTML = f.note || "";
+      if (opts.evidence) opts.evidence.innerHTML = f.evidence || "";
+      if (dots) [...dots.children].forEach((d, k) => {
+        d.classList.toggle("on", k === idx);
+        if (k === idx) d.setAttribute("aria-current", "step");
+        else d.removeAttribute("aria-current");
+      });
+      if (controls.prev) controls.prev.disabled = idx <= 0;
+      if (controls.next) controls.next.disabled = idx >= frames.length - 1;
+      if (opts.onFrame) opts.onFrame(f, idx);
+    }
+
+    async function go(k) {
+      if (busy || k < 0 || k >= frames.length) return;
+      clearTimeout(autoTimer);
+      idx = k; busy = true;
+      clearPackets(); setHighlight([]);
+      paintMeta(frames[idx]);
+      await runFrame(frames[idx]);
+      busy = false;
+      if (auto) scheduleAuto();
+    }
+
+    function scheduleAuto() {
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => {
+        if (!auto) return;
+        if (idx >= frames.length - 1) { toggleAuto(false); return; }
+        go(idx + 1);
+      }, opts.interval || 3600);
+    }
+
+    function paintAuto() {
+      document.querySelectorAll(".fp-play").forEach((b) => {
+        b.classList.toggle("playing", auto);
+        b.textContent = auto ? "暂停播放" : "自动播放";
+        b.setAttribute("aria-label", auto ? "暂停自动播放" : "自动播放");
+        b.setAttribute("aria-pressed", String(auto));
+      });
+    }
+
+    function toggleAuto(force) {
+      auto = force !== undefined ? force : !auto;
+      clearTimeout(autoTimer);
+      paintAuto();
+      if (auto) { if (idx >= frames.length - 1) go(0); else scheduleAuto(); }
+    }
+
+    const next = () => !busy && go(Math.min(idx + 1, frames.length - 1));
+    const prev = () => !busy && go(Math.max(idx - 1, 0));
+
+    document.querySelectorAll("[data-fp]").forEach((b) => {
+      const act = b.dataset.fp;
+      b.onclick = () => ({
+        next, prev, play: () => toggleAuto(), reset: () => { toggleAuto(false); go(0); }
+      }[act]());
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const target = e.target;
+      const isButton = target instanceof Element && target.closest("button");
+      const inScrollableStage = target instanceof Element && target.closest(".fp-stage-outer");
+      if (inScrollableStage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+      else if (e.key === " " && !isButton) { e.preventDefault(); toggleAuto(); }
+    });
+
+    go(0);
+    return { go, next, prev, fly };
+  }
+
+  return { init };
+})();
+</script>
+<script>
+const R1 = "各班组一次交检合格率排名";
+const R2 = R1 + "，2026年11月";
+const R3 = R2 + "，按检验批次计算";
+const Q1 = "统计哪个时间段？";
+const Q2 = "合格率按检验批次还是数量加权？";
+
+const states = [
+  {
+    front: `<div class="pill r1">R1 · 新提问</div><div class="query">${R1}</div><div class="action">POST /api/query</div><div class="sub">首次发送，无 conversation_id；等待 SSE start。</div>`,
+    service: `<div class="mini">prepare_query()</div><div>没有 Thread 就先创建；随后创建本次 Run。</div><div class="sub">HTTP 只接收请求并跟随持久化事件，图在后台执行。</div>`,
+    graph: `<div class="pill r1">R1</div><div>等待初始状态进入图。</div><div class="mini">START → extract_keywords</div>`,
+    model: `<div class="mini">temperature = 1</div><div>本帧尚未进入业务澄清判断。</div><div class="sub">后续 ready / clarify 不由动画预先锁死。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01 · 标题来自 R1</b></div><div class="kv"><span>Run</span><span><b>R1</b> · 已创建</span></div><div class="kv"><span>question</span><span>${R1}</span></div><div class="sub">T-01 / R1 仅是动画别名；真实标识由服务端生成。</div>`,
+    redis: `<div class="mini">pending = ∅<br>rounds = []<br>clarify_round = 0</div><div class="sub">新会话尚无挂起澄清，也没有近期完成轮次。</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R1</b></div><div class="mini">checkpoint：等待首次图执行</div><div class="sub">checkpoint 以 Run ID 为 LangGraph thread_id，不等同于业务 Thread。</div>`
+  },
+  {
+    front: `<div class="pill r1">R1 · 等待审核</div><div class="query">${R1}</div><div class="action">SSE keyword_review</div><div>显示关键词确认卡，可确认或跳过。</div><div class="sub">这一步不是业务澄清。</div>`,
+    service: `<div class="mini">checkpoint.next + interrupts</div><div>识别到关键词审核暂停后调用：</div><div class="mini">mark_waiting(R1, ...)</div><div class="sub">同时把 keyword_review 事件写入 SSE 事件流。</div>`,
+    graph: `<div class="pill r1">R1 · 同一执行</div><div class="mini">extract_keywords<br>→ review_keywords<br>→ interrupt(...)</div><div class="warn">图在召回前暂停</div>`,
+    model: `<div>已完成关键词抽取。</div><div class="sub">动画不把一次抽取结果写成固定事实；这里只演示 interrupt 的代码路径。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01</b></div><div class="kv"><span>Run R1</span><b>waiting_confirmation</b></div><div class="kv"><span>审核记录</span><span>KeywordReview · 原问题与当前关键词</span></div><div class="sub">Run 仍属于 T-01，没有创建 R2。</div>`,
+    redis: `<div class="mini">pending = ∅<br>rounds = []<br>clarify_round = 0</div><div class="sub">业务 clarify 尚未发生，所以这里仍为空。</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R1</b></div><div class="mini">next = review_keywords<br>interrupt.type = keyword_review<br>values.query = R1</div><div class="ok">R1 checkpoint 已保存，可恢复</div>`
+  },
+  {
+    front: `<div class="pill r1">R1 · 确认关键词</div><div class="action">POST /api/runs/R1/decision</div><div class="mini">action = confirm（演示）</div><div class="sub">仍操作 R1；随后接收 clarify(round=1) 事件。</div>`,
+    service: `<div class="mini">decide() → resume_decision()</div><div>先持久化决策，再读取 R1 checkpoint：</div><div class="mini">Command(resume=decision)</div><div class="ok">不是新建 Run</div>`,
+    graph: `<div class="pill r1">R1 · 原 Run 恢复</div><div class="mini">review_keywords<br>→ 三路召回 / 过滤<br>→ add_extra_context<br>→ clarify</div>`,
+    model: `<div class="mini">temperature = 1</div><div class="branch"><b>本帧选择 clarify 分支</b><br>${Q1}</div><div class="sub">同一问题也可能 ready；这里不把模型输出说成必然。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01</b></div><div class="kv"><span>Run R1</span><b>running → clarify 处理中</b></div><div class="kv"><span>decision</span><span>confirm（演示动作）</span></div><div class="sub">确认只改变 R1 的审核决策，没有生成 R2。</div>`,
+    redis: `<div class="mini">pending = ∅<br>rounds = []<br>clarify_round = 0</div><div class="sub">模型已给出 clarify；pending 要等图结束后由 QueryRunner 统一写入。</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R1</b></div><div class="mini">config.thread_id = R1<br>input = Command(resume=decision)</div><div class="ok">沿 R1 的 checkpoint 序列继续</div><div class="sub">已确认关键词随图状态进入后续召回。</div>`
+  },
+  {
+    front: `<div class="pill r1">R1 · 业务澄清</div><div class="query">${Q1}</div><div class="action">显示选项 + 自由答案输入框</div><div>答案将和当前问题拼接后发送。</div><div class="sub">SSE done(status=clarify)，没有结果表。</div>`,
+    service: `<div class="mini">conversation.set_pending(...)</div><div>pending 保存问题、原始/当前问题、历史、关键词与来源 Run。</div><div class="mini">complete_run(R1, "clarify")</div>`,
+    graph: `<div class="pill r1">R1</div><div class="mini">clarify(round=1) → END</div><div class="sub">本次图执行结束；续轮需要另一次 HTTP 请求。</div>`,
+    model: `<div class="branch"><b>decision = clarify</b><br>question = ${Q1}<br>round = 1</div><div class="sub">这是演示选定分支，不是固定模型输出。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01</b></div><div class="kv"><span>Run R1</span><b class="warn">clarify（终态）</b></div><div class="kv"><span>其他 Run</span><span>尚无</span></div><div class="sub">业务 Thread 继续存在，R1 这次执行已结束。</div>`,
+    redis: `<div class="mini">pending = {<br>&nbsp; question: "${Q1}"<br>&nbsp; original_query: R1<br>&nbsp; current_query: R1<br>&nbsp; clarification_history: []<br>&nbsp; keywords: R1 已确认关键词<br>&nbsp; source_run_id: R1<br>}<br>clarify_round = 1<br>rounds = []</div><div class="warn">澄清历史在 pending，不在 rounds</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R1</b></div><div class="mini">next = ()<br>values.clarify.round = 1<br>values.clarification_history = []</div><div class="sub">R1 checkpoint 保留，但下一轮不会把它当成 R2 的执行现场。</div>`
+  },
+  {
+    front: `<div class="pill r2">R2 · 补充时间</div><div class="query">${R2}</div><div class="action">POST /api/query · conversation_id=T-01</div><div class="sub">选项与自由输入走同一拼接协议；空答案不会识别为续轮。</div>`,
+    service: `<div class="mini">current_query 前缀匹配<br>answer = 非空后缀<br>is_answer = true</div><div>先加载 memory snapshot，再创建并固化带本轮 memory / resource 快照的 R2；随后读 pending、清 pending。</div><div class="mini">keyword_decision = "clarify"</div>`,
+    graph: `<div class="pill r2">R2 · 新 Run</div><div class="mini">START<br>→ use_reviewed_keywords<br>→ recall_column<br>→ recall_value<br>→ recall_metric</div><div class="ok">跳过新审核，三路召回仍执行</div>`,
+    model: `<div class="mini">temperature = 1</div><div>等待 R2 召回与过滤后的澄清判断。</div><div class="sub">复用已确认关键词不等于跳过召回，也不等于必然 ready。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01 · 同一对话</b></div><div class="kv"><span>Run R1</span><span>clarify</span></div><div class="kv"><span>Run R2</span><b>running · 新创建</b></div><div class="kv"><span>question</span><span>${R2}</span></div><div class="sub">R2 在 prepare_query 重新加载并固化 memory / resource 快照，不搬运 R1 的 SQLite 状态。</div>`,
+    redis: `<div class="mini">pending = ∅（读取后 HDEL）<br>clarify_round = 1<br>rounds = []</div><div class="sub">第一轮 question + 非空 answer 已追加到 R2 的 clarification_history；rounds[-3:] 也注入 R2 state。</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R2 · 新 checkpoint 命名空间</b></div><div class="mini">original_query = R1<br>query = R2<br>clarification_history = [时间问答]<br>keywords = 复用 R1 已确认值<br>memory_snapshot = R2 本轮快照</div><div class="ok">恢复语义状态，不续用 R1 checkpoint</div>`
+  },
+  {
+    front: `<div class="pill r2">R2 · 再澄清分支</div><div class="query">${Q2}</div><div class="action">再次显示澄清 UI</div><div class="sub">本帧是代码分支演示；若 R2 ready，就不会再出现这一问。</div>`,
+    service: `<div class="mini">set_pending(T-01, R2 payload)</div><div>pending 携带第一轮真实问答历史，并把累计反问数加一。</div><div class="mini">complete_run(R2, "clarify")</div>`,
+    graph: `<div class="pill r2">R2 · 新 Run 的终点</div><div class="mini">clarify(round=2) → END</div><div class="warn">本帧选择“再次 clarify”</div><div class="sub">R1 与 R2 是两个独立图执行。</div>`,
+    model: `<div class="mini">temperature = 1</div><div class="branch"><b>decision = clarify</b><br>${Q2}<br>round = 2</div><div class="sub">第二问不得机械重复已回答的问题；代码另有重复问题失败关闭。</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01</b></div><div class="kv"><span>Run R1</span><span>clarify</span></div><div class="kv"><span>Run R2</span><b class="warn">clarify（终态）</b></div><div class="kv"><span>Run R3</span><span>尚未创建</span></div><div class="sub">R2 的终态和 R1 相同，但它们是两条不同 Run 记录。</div>`,
+    redis: `<div class="mini">pending = {<br>&nbsp; question: "${Q2}"<br>&nbsp; original_query: R1<br>&nbsp; current_query: R2<br>&nbsp; clarification_history: [第一轮时间问答]<br>&nbsp; keywords: 已确认关键词<br>&nbsp; source_run_id: R2<br>}<br>clarify_round = 2<br>rounds = []</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R2</b></div><div class="mini">next = ()<br>values.clarify.round = 2<br>values.clarification_history.length = 1</div><div class="bad">不是 R1 checkpoint 的续用</div><div class="sub">config.thread_id 来自当前 run.id；R1 checkpoint 即使保留也不是当前执行。</div>`
+  },
+  {
+    front: `<div class="pill r3">R3 · 第二答案</div><div class="query">${R3}</div><div class="action">同一 T-01，新 Run；恢复两轮问答</div><div class="branch"><span class="ok">ready</span>：可进入 SQL 链路<br><span class="bad">仍 clarify</span>：按重复问题或轮次上限失败关闭</div><div class="warn">未实跑 R3，不展示结果行</div>`,
+    service: `<div class="mini">创建 R3 → load pending<br>追加第二轮 question + answer<br>→ clear pending → start R3</div><div>恢复 R1 原始问题、两轮真实历史、已确认关键词与 R3 本轮快照。</div>`,
+    graph: `<div class="pill r3">R3 · 仅代码路径</div><div class="branch"><b>ready</b><br><span class="mini">generate_sql → validate_sql → run_sql</span><br><span class="sub">只获得进入资格，不预告执行成功</span></div><div class="branch"><b>仍 clarify</b><br><span class="mini">返回 clarify_failure<br>route_after_clarify → END</span></div>`,
+    model: `<div class="mini">temperature = 1<br>clarify_round = 2</div><div class="branch"><b>若 ready</b>：先返回，允许进入 SQL</div><div class="branch"><b>若 clarify</b>：重复已答问题先触发 CLARIFY_INVALID_OUTPUT；其他情况再按轮次上限触发 CLARIFY_ROUND_LIMIT</div><div class="warn">两种都可能，不替实测选择结果</div>`,
+    mysql: `<div class="kv"><span>Thread</span><b>T-01</b></div><div><span class="pill r1">R1 · clarify</span><span class="pill r2">R2 · clarify</span></div><div class="kv"><span>Run R3</span><b>新创建（未实跑）</b></div><div class="branch">ready：继续执行，终态由后续 SQL 链路决定</div><div class="branch">仍 clarify：<span class="bad">failed / CLARIFY_INVALID_OUTPUT 或 CLARIFY_ROUND_LIMIT</span></div>`,
+    redis: `<div class="mini">pending = ∅（识别 R3 答案后清除）<br>clarify_round = 2<br>rounds = []（截至澄清判断）</div><div class="sub">R3 state 中的 history 已有两轮：第一轮时间问答 + 第二轮口径问答。它们来自 pending，不是把 rounds 当作澄清历史。</div>`,
+    sqlite: `<div class="kv"><span>当前 Run</span><b>R3 · 新 checkpoint</b></div><div class="mini">original_query = R1<br>clarification_history.length = 2<br>keywords = 复用已确认值<br>clarify_round = 2</div><div class="branch">ready → clarify=None → SQL 节点</div><div class="branch">clarify → 返回 clarify_failure<br>route_after_clarify → END</div><div class="warn">分支演示，无 R3 实跑终态</div>`
+  }
+];
+
+const frameDefinitions = [
+  {
+    shortTitle: "R1 创建 Thread 与 Run",
+    title: "1 / 7 · R1：创建 Thread 与 Run",
+    note: `R1 是 <code>${R1}</code>。首次请求没有 conversation_id，服务端先创建<b>业务对话 T-01</b>和<b>本次执行 R1</b>。Thread 管对话归属，Run 管一次执行；HTTP 通过 SSE 跟随这次 Run 的持久化事件。`,
+    evidence: `<b>app/services/query_service.py:78-88</b>\nif thread_id is None:\n    thread = await self.memory_service.create_thread(...)\nrun = await self.memory_service.create_run(...)\n\n<b>app/api/routers/query_router.py:23-48</b>\nPOST /api/query → StreamingResponse(\n    ..., media_type="text/event-stream"\n)`,
+    highlight: ["frontend", "service", "mysql"],
+    packets: [
+      { from: "frontend", to: "service", label: "POST /api/query · R1", kind: "req" },
+      { from: "service", to: "mysql", label: "create_thread + create_run", kind: "data" },
+      { from: "service", to: "frontend", label: "SSE start · T-01 / R1", kind: "resp" }
+    ]
+  },
+  {
+    shortTitle: "关键词 interrupt 保存 R1",
+    title: "2 / 7 · R1：关键词 interrupt 保存 checkpoint",
+    note: `关键词抽取后进入 <code>review_keywords</code>。<b>interrupt 让图停在 R1 自己的 SQLite checkpoint 上</b>，MySQL 同时记录 waiting_confirmation 与 KeywordReview。此刻还没发生业务 clarify，所以 Redis pending 仍为空。`,
+    evidence: `<b>app/agent/nodes/review_keywords.py:17-27</b>\ndecision = interrupt({\n    "type": "keyword_review",\n    "query": state["query"],\n    "keywords": list(state["keywords"]),\n})\n\n<b>app/services/query_runner.py:181,267-281</b>\nconfig = {"configurable": {"thread_id": run_id}}\ncheckpoint.next + interrupts → mark_waiting(...)`,
+    highlight: ["frontend", "service", "graph", "mysql", "sqlite"],
+    packets: [
+      { from: "graph", to: "sqlite", label: "保存 R1 · interrupt", kind: "dns" },
+      { from: "service", to: "mysql", label: "mark_waiting(R1)", kind: "data" },
+      { from: "service", to: "frontend", label: "SSE keyword_review", kind: "resp" }
+    ]
+  },
+  {
+    shortTitle: "Command(resume) 恢复原 R1",
+    title: "3 / 7 · R1：Command(resume) 沿原 Run 到 clarify",
+    note: `用户确认后先持久化 decision，再用 <code>config.thread_id = R1</code> 和 <code>Command(resume=decision)</code> 恢复<b>同一张图、同一个 Run</b>。已确认关键词进入三路召回，随后由模型判断 ready / clarify。本帧选择“澄清时间”分支；<code>temperature=1</code>，实际也可能直接 ready。`,
+    evidence: `<b>app/services/run_service.py:640-663</b>\n持久化 decision → runner.resume_decision(...)\n\n<b>app/services/query_runner.py:181,189-200</b>\n检查 existing.next 与 interrupts 后：\ngraph_input = Command(resume=decision)\n\n<b>app/agent/graph.py:107-131</b>\n审核后三路召回；clarify 只能去 END 或 generate_sql`,
+    highlight: ["frontend", "service", "graph", "model", "sqlite"],
+    packets: [
+      { from: "frontend", to: "service", label: "decision · confirm", kind: "req" },
+      { from: "service", to: "sqlite", label: "读取 R1 checkpoint", kind: "dns" },
+      { from: "service", to: "graph", label: "Command(resume=decision)", kind: "req" },
+      { from: "graph", to: "model", label: "召回上下文 → clarify", kind: "data" },
+      { from: "model", to: "graph", label: "clarify · 时间段？", kind: "resp" }
+    ]
+  },
+  {
+    shortTitle: "R1 写 pending 并结束",
+    title: "4 / 7 · R1：pending(round=1)，Run 完成 clarify",
+    note: `图结束后，QueryRunner 把真实问题、原始/当前问题、已确认关键词和历史写入 Redis pending，再把 R1 终结为 clarify。<b>rounds 不是澄清历史</b>：本例尚未产生完成结果，rounds 仍是 []；第一问要等用户回答后才会进入 pending 的 clarification_history。`,
+    evidence: `<b>app/services/query_runner.py:332-348</b>\nset_pending({question, options, original_query,\n  current_query, clarification_history, keywords,\n  source_run_id})\ncomplete_run(..., "clarify")\n\n<b>app/services/conversation_service.py:94-113</b>\nclarify_round = state["clarify_round"] + 1\nHSET pending + clarify_round；回答后 HDEL pending`,
+    highlight: ["frontend", "service", "graph", "model", "mysql", "redis", "sqlite"],
+    packets: [
+      { from: "sqlite", to: "service", label: "读取 R1 values.clarify", kind: "dns" },
+      { from: "service", to: "redis", label: "HSET pending · round=1", kind: "data" },
+      { from: "service", to: "mysql", label: "R1 → clarify", kind: "data" },
+      { from: "service", to: "frontend", label: "clarify UI + done", kind: "resp" }
+    ]
+  },
+  {
+    shortTitle: "R2 新 Run 识别续轮",
+    title: "5 / 7 · R2：同 Thread 新 Run，恢复语义并重新召回",
+    note: `前端把 R1 与非空答案拼成 R2，并带 <code>conversation_id=T-01</code>。后端先 prepare_query 创建 R2，再 load pending；只有<b>当前问题前缀匹配且非空后缀存在</b>才算续轮。识别后清 pending，恢复原始问题、第一轮历史、已确认关键词和 R2 本轮快照；START 走 use_reviewed_keywords，<b>三路召回仍执行</b>。`,
+    evidence: `<b>web/assets/app.js:679-713</b>\n选项：beginQuery(\n  \`\${result.question}，\${option.label}\`)\n自由答案：beginQuery(\n  \`\${result.question}，\${answer}\`)\n\n<b>app/services/query_service.py:149-213</b>\n前缀 + 非空 answer → is_answer\n追加 clarification_history → clear_pending\nstate.keywords = pending.keywords\nstate.keyword_decision = "clarify"\n\n<b>app/agent/graph.py:92-116</b>\nuse_reviewed_keywords → column / value / metric 三路召回`,
+    highlight: ["frontend", "service", "graph", "model", "mysql", "redis", "sqlite"],
+    packets: [
+      { from: "frontend", to: "service", label: "R2 + conversation_id=T-01", kind: "req" },
+      { from: "service", to: "mysql", label: "新建 R2 + 本轮快照", kind: "data" },
+      { from: "service", to: "redis", label: "load pending → clear", kind: "data" },
+      { from: "service", to: "graph", label: "R2 · keywords + history + snapshot", kind: "req" },
+      { from: "graph", to: "sqlite", label: "写 R2 自己的 checkpoint", kind: "dns" }
+    ]
+  },
+  {
+    shortTitle: "R2 再 clarify 的代码分支",
+    title: "6 / 7 · R2：pending 带第一轮历史，clarify_round=2",
+    note: `本帧刻意走 <b>R2 再次 clarify</b> 的代码分支，不声称最新浏览器实测出现。pending 带着第一轮真实问答，所以 R2 启动时 history 已有一项；再次写 pending 后 clarify_round=2。<b>R2 是新 Run，SQLite 以 R2 为键，绝非复用 R1 checkpoint。</b>若模型 ready，本帧会转入 SQL，无需 R3。`,
+    evidence: `<b>app/agent/nodes/clarify.py:149-180</b>\n重复问题会失败关闭；否则构造：\n"round": (state.get("clarify_round") or 0) + 1\n\n<b>app/services/query_runner.py:181,332-348</b>\nconfig.thread_id = 当前 run.id\npending.clarification_history = values 中的真实历史\n\n<b>app/services/query_service.py:177-182</b>\nhistory.append({"question": pending["question"], "answer": answer})`,
+    highlight: ["frontend", "service", "graph", "model", "mysql", "redis", "sqlite"],
+    packets: [
+      { from: "model", to: "graph", label: "clarify(round=2)", kind: "resp" },
+      { from: "sqlite", to: "service", label: "读取 R2 checkpoint", kind: "dns" },
+      { from: "service", to: "redis", label: "pending + 第一轮历史 · counter=2", kind: "data" },
+      { from: "service", to: "mysql", label: "R2 → clarify", kind: "data" },
+      { from: "service", to: "frontend", label: "第二问 + done", kind: "resp" }
+    ]
+  },
+  {
+    shortTitle: "R3 两分支，未实跑",
+    title: "7 / 7 · R3：恢复两轮真实历史；ready 可进 SQL，再 clarify 按规则失败关闭",
+    note: `沿第 6 帧分支，R3 仍是同 Thread 的<b>新 Run</b>；识别第二答案后，history 恢复为两轮真实 question + answer。此时 clarify_round=2：<b>ready 会先返回并进入 SQL 链路</b>，但不等于 SQL 已成功；<b>若仍 clarify，重复已答问题会先触发 CLARIFY_INVALID_OUTPUT，其他情况再按轮次上限触发 CLARIFY_ROUND_LIMIT</b>。两者都不写新的澄清 pending。这里只证明代码支持，未完成浏览器 R3，也不展示任何查询结果行。`,
+    evidence: `<b>app/agent/llm.py:12-20</b>\ntemperature=1 → 同样输入存在输出波动\n\n<b>app/agent/nodes/clarify.py:141-167</b>\nready 分支先 return；clarify 先查重复问题，\n再检查 clarify_round >= MAX_CLARIFY_ROUNDS\n→ 对应失败码，不写新 pending\n\n<b>app/agent/graph.py:49-54,127-151</b>\nready → generate_sql；\nclarify_failure 经 route_after_clarify → END\n\n<b>app/services/query_runner.py:348-354</b>\n无 clarify 且无 result → complete_run(..., "failed")`,
+    highlight: ["frontend", "service", "graph", "model", "mysql", "redis", "sqlite"],
+    packets: [
+      { from: "frontend", to: "service", label: "R3 + 第二答案", kind: "req" },
+      { from: "service", to: "mysql", label: "同 T-01 · 创建 R3", kind: "data" },
+      { from: "service", to: "redis", label: "history 追加第二轮 → clear", kind: "data" },
+      { from: "service", to: "graph", label: "R3 state · history=2", kind: "req" },
+      { from: "graph", to: "model", label: "clarify_round=2", kind: "dns" },
+      { from: "model", to: "graph", label: "ready / clarify（未实测）", kind: "resp" }
+    ]
+  }
+];
+
+const regions = {
+  front: "frontState", service: "serviceState", graph: "graphState",
+  model: "modelState", mysql: "mysqlState", redis: "redisState", sqlite: "sqliteState"
+};
+function applyState(state) {
+  Object.entries(regions).forEach(([key, id]) => {
+    document.getElementById(id).innerHTML = state[key];
+    document.getElementById(id).scrollTop = 0;
+  });
+}
+const frames = frameDefinitions.map((frame, index) => ({
+  ...frame,
+  mutate: () => applyState(states[index])
+}));
+
+FlowPlayer.init({
+  stage: document.getElementById("stage"),
+  frames,
+  speed: 760,
+  interval: 3900,
+  edges: [
+    ["frontend", "service"], ["service", "graph"], ["graph", "model"],
+    ["service", "mysql"], ["service", "redis"], ["service", "sqlite"],
+    ["graph", "sqlite"]
+  ],
+  title: document.getElementById("fpTitle"),
+  note: document.getElementById("fpNote"),
+  evidence: document.getElementById("fpEvidence"),
+  dots: document.getElementById("fpDots")
+});
+</script>
+</body>
+</html>

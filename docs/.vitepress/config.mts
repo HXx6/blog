@@ -16,6 +16,12 @@ export default defineConfig({
 
     sidebar: [
       {
+        text: 'Agent 工程实战',
+        items: [
+          { text: '多轮问数系统的状态管理：LangGraph、SSE 与三种存储', link: '/posts/agent-engineering/langgraph-multiturn-state-storage' },
+        ],
+      },
+      {
         text: '系统设计学习',
         items: [
           { text: '《大型网站技术架构》读了一半', link: '/posts/system-design/large-website-architecture-stage-review' },

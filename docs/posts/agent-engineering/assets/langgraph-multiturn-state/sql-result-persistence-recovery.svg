@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1100" width="100%" role="img" aria-labelledby="title desc" style="height:auto;display:block">
+  <title id="title">SQL 与查询结果的保存和恢复路径</title>
+  <desc id="desc">最终 SQL 同时进入 MySQL 的普通 sql 事件和 SQLite 的 LangGraph State。查询结果的普通 result writer 事件只在 QueryRunner 进程内暂存，完整行和列进入 SQLite State，MySQL 只写 snapshot 标记；读取时再把标记物化成完整结果。普通已完成历史主要读取浏览器本地副本，本地结果行最多保存前 200 行。</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#e8e0d5" stroke-width="0.8" opacity="0.72"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b3541e"/>
+    </marker>
+    <style>
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1a1a1a}
+      .title{font-family:"KaiTi","STKaiti","PingFang SC","Microsoft YaHei",serif;font-size:34px;font-weight:700;letter-spacing:1px}
+      .subtitle{font-size:18px;fill:#625b53}
+      .section{font-size:25px;font-weight:750}
+      .node-title{font-size:20px;font-weight:700}
+      .body{font-size:17px}
+      .small{font-size:15px;fill:#625b53}
+      .accent{fill:#b3541e;font-weight:650}
+      .card{fill:#fffdf9;stroke:#1a1a1a;stroke-width:1.7}
+      .node{fill:#fffdf9;stroke:#1a1a1a;stroke-width:1.5}
+      .soft{fill:#f7efe6;stroke:#b3541e;stroke-width:1.4}
+      .head{fill:#f3e7da;stroke:#1a1a1a;stroke-width:1.7}
+      .arrow{fill:none;stroke:#b3541e;stroke-width:2;marker-end:url(#arrow)}
+      .divider{stroke:#d8cec0;stroke-width:1.2;stroke-dasharray:4 5}
+    </style>
+  </defs>
+
+  <rect width="1280" height="1100" fill="#fdfbf7"/>
+  <rect width="1280" height="1100" fill="url(#grid)"/>
+  <rect x="42" y="28" width="13" height="42" rx="5" fill="#b3541e" transform="rotate(-3 48 49)"/>
+  <text class="title" x="70" y="60">SQL 与结果：名字都像“持久化”，路径却不一样</text>
+  <text class="subtitle" x="48" y="98">MySQL 保存完整 SQL 与结果标记；SQLite 保存最终 State；浏览器另有自己的展示副本</text>
+  <path d="M48 116C190 111 330 121 486 115S744 118 846 114" fill="none" stroke="#b3541e" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- SQL track -->
+  <rect class="card" x="40" y="140" width="1200" height="390" rx="16"/>
+  <rect x="40" y="140" width="1200" height="10" rx="5" fill="#b3541e"/>
+  <text class="section" x="66" y="188">SQL｜生成 → 双份保存 → 两条恢复入口</text>
+
+  <rect class="soft" x="68" y="222" width="220" height="112" rx="13"/>
+  <text class="node-title" x="88" y="255">生成与校验</text>
+  <text class="body" x="88" y="285">generate → correct</text>
+  <text class="small" x="88" y="312">AST / 权限 / LIMIT / EXPLAIN</text>
+
+  <rect class="node" x="355" y="205" width="280" height="112" rx="13"/>
+  <text class="node-title" x="375" y="238">MySQL · sql 普通事件</text>
+  <text class="body" x="375" y="268">payload_json：完整最终 SQL</text>
+  <text class="small" x="375" y="295">QueryRunner 不拦截 sql</text>
+
+  <rect class="node" x="710" y="205" width="240" height="112" rx="13"/>
+  <text class="node-title" x="730" y="238">SSE 事件重放</text>
+  <text class="body" x="730" y="268">handleEvent('sql')</text>
+  <text class="small" x="730" y="295">恢复 result.sql</text>
+
+  <rect class="node" x="355" y="370" width="280" height="112" rx="13"/>
+  <text class="node-title" x="375" y="403">SQLite · State.sql</text>
+  <text class="body" x="375" y="433">同一最终 SQL 进入 checkpoint</text>
+  <text class="small" x="375" y="460">图状态由官方 Saver 管理</text>
+
+  <rect class="node" x="710" y="370" width="240" height="112" rx="13"/>
+  <text class="node-title" x="730" y="403">GET Run 快照</text>
+  <text class="body" x="730" y="433">applyRunSnapshot</text>
+  <text class="small" x="730" y="460">恢复 result.sql</text>
+
+  <rect class="soft" x="1015" y="282" width="195" height="120" rx="13"/>
+  <text class="node-title" x="1035" y="318">浏览器</text>
+  <text class="body" x="1035" y="350">显示本次 SQL</text>
+  <text class="small" x="1035" y="378">并写本地展示副本</text>
+
+  <path class="arrow" d="M288 261H345"/>
+  <text class="small accent" x="292" y="246">校验通过</text>
+  <path class="arrow" d="M635 261H700"/>
+  <path class="arrow" d="M950 261H1004V302"/>
+  <path class="arrow" d="M178 334V426H345"/>
+  <path class="arrow" d="M635 426H700"/>
+  <path class="arrow" d="M950 426H1004V382"/>
+
+  <!-- result track -->
+  <rect class="card" x="40" y="555" width="1200" height="390" rx="16"/>
+  <rect x="40" y="555" width="1200" height="10" rx="5" fill="#b3541e"/>
+  <text class="section" x="66" y="603">结果｜执行 → State + 标记 → 读取时物化</text>
+
+  <rect class="soft" x="68" y="665" width="220" height="142" rx="13"/>
+  <text class="node-title" x="88" y="699">run_sql 执行</text>
+  <text class="body" x="88" y="730">取得 columns / rows</text>
+  <text class="small" x="88" y="758">普通 result writer 含完整行</text>
+  <text class="small" x="88" y="784">Runner 仅暂存，不写 MySQL</text>
+
+  <rect class="node" x="355" y="635" width="280" height="112" rx="13"/>
+  <text class="node-title" x="375" y="668">MySQL · result 标记</text>
+  <text class="body" x="375" y="698">{ snapshot: true }</text>
+  <text class="small" x="375" y="725">没有 columns / rows 正文</text>
+
+  <rect class="node" x="710" y="635" width="240" height="112" rx="13"/>
+  <text class="node-title" x="730" y="668">SSE 物化结果</text>
+  <text class="body" x="730" y="698">从 checkpoint 重建</text>
+  <text class="small" x="730" y="725">handleEvent('result')</text>
+
+  <rect class="node" x="355" y="790" width="280" height="112" rx="13"/>
+  <text class="node-title" x="375" y="823">SQLite · 最终 State</text>
+  <text class="body" x="375" y="853">result_columns / result_rows</text>
+  <text class="small" x="375" y="880">另有 final_summary / elapsed_ms</text>
+
+  <rect class="node" x="710" y="790" width="240" height="112" rx="13"/>
+  <text class="node-title" x="730" y="823">GET Run 快照</text>
+  <text class="body" x="730" y="853">build_result_snapshot</text>
+  <text class="small" x="730" y="880">指标 / 来源 / 图表读取时重建</text>
+
+  <rect class="soft" x="1015" y="700" width="195" height="120" rx="13"/>
+  <text class="node-title" x="1035" y="736">浏览器</text>
+  <text class="body" x="1035" y="768">恢复表格与总结</text>
+  <text class="small" x="1035" y="796">本地只保留前 200 行</text>
+
+  <path class="arrow" d="M288 714L345 691"/>
+  <text class="small accent" x="288" y="678">末尾标记</text>
+  <path class="arrow" d="M635 691H700"/>
+  <path class="arrow" d="M950 691H1004V720"/>
+  <path class="arrow" d="M288 760L345 829"/>
+  <text class="small accent" x="278" y="823">State 返回</text>
+  <path class="arrow" d="M635 846H700"/>
+  <path class="arrow" d="M950 846H1004V800"/>
+  <path class="arrow" d="M495 790V766H820V757"/>
+  <text class="small accent" x="590" y="779">读取 State</text>
+
+  <!-- limits -->
+  <rect class="head" x="40" y="970" width="1200" height="100" rx="14"/>
+  <text class="body" x="64" y="1005">回看边界：保留期内且已知 runId，后端可从 checkpoint 恢复该次 SQL 的实际返回集；SQL 本身最多 1000 行。</text>
+  <text class="body" x="64" y="1037">普通 done / clarify 历史点击只读 localStorage；清缓存或换浏览器后，现有 UI 没有 Thread / Run 列表可供发现历史。</text>
+  <text class="small accent" x="64" y="1061">默认 30 天惰性清理会同时删除终态 Run 的 MySQL 事件与 SQLite checkpoint，只保留 Run / Thread 元数据。</text>
+</svg>
