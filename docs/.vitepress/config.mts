@@ -6,6 +6,7 @@ export default defineConfig({
   title: 'links 的技术博客',
   description: 'MES 开发者的技术学习笔记：系统设计 / LangChain / LangGraph / Agent 工程 / 并发与异步',
   cleanUrls: true,
+  ignoreDeadLinks: [/\/files\//],
   lastUpdated: true,
 
   themeConfig: {
@@ -18,6 +19,7 @@ export default defineConfig({
       {
         text: 'Agent 工程实战',
         items: [
+          { text: 'MES 问数 Agent 面试讲解：一句话怎么变成一个数（视频 + 口播稿）', link: '/posts/agent-engineering/mes-agent-interview-video-script' },
           { text: '多轮问数系统的状态管理：LangGraph、SSE 与三种存储', link: '/posts/agent-engineering/langgraph-multiturn-state-storage' },
         ],
       },
