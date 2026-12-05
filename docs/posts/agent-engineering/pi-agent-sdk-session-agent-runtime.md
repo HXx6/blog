@@ -36,6 +36,14 @@ try {
 
 二十来行，就能得到一个会自己读文件、回答问题的 Agent。但它里面发生了什么，这段代码一个字都没提。
 
+## 视频版
+
+同样的内容我做了一条两分多钟的讲解视频，不想看字可以直接看这个：
+
+<video src="/videos/pi-agent/pi-p02-session-agent-runtime.mp4" controls preload="metadata" playsinline style="width:100%;border-radius:12px"></video>
+
+下文是文字版，细节比视频多一些。
+
 ## 一句话结论
 
 > **Session = Agent + Runtime。Agent 是只会转圈的循环，Runtime 是开工前配好的后台支持，Session 把两者装在一起，再给你一个对话入口。**
