@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: 开始阅读
-      link: /posts/sync-async-concurrency-parallel
+      link: /posts/system-design/sync-async-concurrency-parallel
 
 features:
   - title: Agent 工程实践
