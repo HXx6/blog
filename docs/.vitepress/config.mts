@@ -17,6 +17,12 @@ export default defineConfig({
 
     sidebar: [
       {
+        text: 'Agent 开发',
+        items: [
+          { text: 'Pi Agent SDK 第一步：Session = Agent + Runtime', link: '/posts/agent-engineering/pi-agent-sdk-session-agent-runtime' },
+        ],
+      },
+      {
         text: 'Agent 工程实战',
         items: [
           { text: 'MES 问数 Agent 面试讲解：一句话怎么变成一个数（视频 + 口播稿）', link: '/posts/agent-engineering/mes-agent-interview-video-script' },
