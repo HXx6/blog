@@ -21,6 +21,7 @@ export default defineConfig({
         items: [
           { text: 'Pi Agent SDK 第一步：Session = Agent + Runtime', link: '/posts/agent-engineering/pi-agent-sdk-session-agent-runtime' },
           { text: 'Pi Agent SDK 第二步：模型和 Key 是怎么配进去的', link: '/posts/agent-engineering/pi-agent-sdk-model-and-key-config' },
+          { text: 'Pi Agent SDK 第三步：系统提示词是怎么拼出来的', link: '/posts/agent-engineering/pi-agent-sdk-system-prompt' },
         ],
       },
       {
