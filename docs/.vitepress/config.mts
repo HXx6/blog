@@ -24,6 +24,7 @@ export default defineConfig({
           { text: 'Pi Agent SDK 第三步：系统提示词是怎么拼出来的', link: '/posts/agent-engineering/pi-agent-sdk-system-prompt' },
           { text: 'Pi Agent 源码：Agent Loop 双环交互图', link: '/posts/agent-engineering/pi-agent-runloop-source-explorer' },
           { text: 'Pi Agent 源码：streamSimple 背后的模型调用链', link: '/posts/agent-engineering/pi-agent-model-call-streamfn' },
+          { text: 'Pi Agent 源码：自定义工具怎样跑进 Agent Loop', link: '/posts/agent-engineering/pi-agent-tool-system' },
         ],
       },
       {
