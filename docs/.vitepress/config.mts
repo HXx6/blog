@@ -12,10 +12,24 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: '首页', link: '/' },
+      { text: '面试八股', link: '/posts/interview/' },
       { text: '文章', link: '/posts/system-design/redis-distributed-lock-deep-dive' },
     ],
 
     sidebar: [
+      {
+        text: 'Java 面试八股',
+        items: [
+          { text: '专题导读：从会用到能讲清原理', link: '/posts/interview/' },
+          { text: '01 表达骨架、三段背诵版与六句金句', link: '/posts/interview/answer-framework-and-quotes' },
+          { text: '02 Java 基础：语法、对象、泛型与反射', link: '/posts/interview/java-basics' },
+          { text: '03 Java 集合：HashMap、List 与有序性', link: '/posts/interview/collections' },
+          { text: '04 Java 并发：JMM、锁、协作工具与线程池', link: '/posts/interview/concurrency' },
+          { text: '05 JVM：内存、GC、调优与类加载', link: '/posts/interview/jvm' },
+          { text: '06 Spring：IoC、AOP、事务与 Boot 启动', link: '/posts/interview/spring' },
+          { text: '07 回测欠账与弱掌握清单', link: '/posts/interview/review-checklist' },
+        ],
+      },
       {
         text: 'Agent 开发',
         items: [
