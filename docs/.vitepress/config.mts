@@ -40,6 +40,8 @@ export default defineConfig({
           { text: 'Pi Agent 源码：streamSimple 背后的模型调用链', link: '/posts/agent-engineering/pi-agent-model-call-streamfn' },
           { text: 'Pi Agent 源码：自定义工具怎样跑进 Agent Loop', link: '/posts/agent-engineering/pi-agent-tool-system' },
           { text: 'Pi Agent 源码：消息系统的三道翻译', link: '/posts/agent-engineering/pi-agent-message-system' },
+          { text: 'Pi Agent 源码：事件订阅与挂载的两条管线', link: '/posts/agent-engineering/pi-agent-event-system' },
+          { text: 'Pi Agent 源码：上下文管理与六段式压缩', link: '/posts/agent-engineering/pi-agent-context-and-compaction' },
         ],
       },
       {
