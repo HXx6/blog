@@ -33,6 +33,7 @@ export default defineConfig({
       {
         text: 'Agent 开发',
         items: [
+          { text: '专题总览：生产级 Agent 完整骨架与二开清单', link: '/posts/agent-engineering/pi-agent-architecture-and-extension-guide' },
           { text: 'Pi Agent SDK 第一步：Session = Agent + Runtime', link: '/posts/agent-engineering/pi-agent-sdk-session-agent-runtime' },
           { text: 'Pi Agent SDK 第二步：模型和 Key 是怎么配进去的', link: '/posts/agent-engineering/pi-agent-sdk-model-and-key-config' },
           { text: 'Pi Agent SDK 第三步：系统提示词是怎么拼出来的', link: '/posts/agent-engineering/pi-agent-sdk-system-prompt' },
@@ -42,6 +43,7 @@ export default defineConfig({
           { text: 'Pi Agent 源码：消息系统的三道翻译', link: '/posts/agent-engineering/pi-agent-message-system' },
           { text: 'Pi Agent 源码：事件订阅与挂载的两条管线', link: '/posts/agent-engineering/pi-agent-event-system' },
           { text: 'Pi Agent 源码：上下文管理与六段式压缩', link: '/posts/agent-engineering/pi-agent-context-and-compaction' },
+          { text: 'Pi Agent 实战与源码：会话树恢复与 SSE 服务化', link: '/posts/agent-engineering/pi-agent-session-and-web-service' },
         ],
       },
       {
